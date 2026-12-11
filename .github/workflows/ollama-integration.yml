@@ -16,7 +16,7 @@ jobs:
   ollama-integration:
     name: Ollama integration
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -26,5 +26,17 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+      - name: Report runner hardware
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)|Flags' | cut -c1-400
+          free -h
+          df -h /var/lib/docker / | uniq
       - name: Run Ollama integration test
         run: ./mvnw --batch-mode --no-transfer-progress -pl examples/spring-ai-agents-md-example -am verify -Pollama-integration
+      - name: Upload failsafe reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ollama-failsafe-reports
+          path: examples/spring-ai-agents-md-example/target/failsafe-reports
+          retention-days: 14

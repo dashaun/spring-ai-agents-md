@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # The build defaults to the lowest supported Spring Boot and Spring AI versions on
+      # purpose; newer versions are covered by the CI matrix in ci.yml.
+      - dependency-name: "org.springframework.boot:*"
+      - dependency-name: "org.springframework.ai:*"
+    groups:
+      maven-plugins:
+        patterns:
+          - "org.apache.maven.plugins:*"
+          - "io.spring.javaformat:*"
+          - "org.jacoco:*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"

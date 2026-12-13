@@ -105,8 +105,6 @@
 							<includes>
 								<include>**/OllamaAgentsMdIT.java</include>
 							</includes>
-							<!-- Real-model smoke test: retry once, report passes-on-retry as flakes -->
-							<rerunFailingTestsCount>1</rerunFailingTestsCount>
 						</configuration>
 						<executions>
 							<execution>

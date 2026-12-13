@@ -13,6 +13,9 @@ permissions:
 
 jobs:
   release:
+    # Publishing needs the spring-ai-community organization secrets and the
+    # org.springaicommunity namespace on Maven Central, so only run in that org.
+    if: github.repository_owner == 'spring-ai-community'
     uses: spring-ai-community/community-workflows/.github/workflows/maven-central-release.yml@main
     with:
       version: ${{ inputs.version }}

@@ -15,6 +15,9 @@ concurrency:
 
 jobs:
   publish:
+    # Publishing needs the spring-ai-community organization secrets and the
+    # org.springaicommunity namespace on Maven Central, so only run in that org.
+    if: github.repository_owner == 'spring-ai-community'
     uses: spring-ai-community/community-workflows/.github/workflows/publish-snapshot.yml@main
     with:
       java-version: '17'

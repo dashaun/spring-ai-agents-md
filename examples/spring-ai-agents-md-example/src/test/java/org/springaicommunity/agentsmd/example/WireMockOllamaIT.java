@@ -36,7 +36,7 @@ class WireMockOllamaIT {
 	static void configureOllama(DynamicPropertyRegistry registry) {
 		registry.add("spring.ai.ollama.base-url",
 				() -> "http://" + WIREMOCK.getHost() + ":" + WIREMOCK.getMappedPort(WIREMOCK_PORT));
-		registry.add("spring.ai.ollama.chat.options.model", () -> "mock-agent");
+		registry.add("spring.ai.ollama.chat.model", () -> "mock-agent");
 	}
 
 	@Test

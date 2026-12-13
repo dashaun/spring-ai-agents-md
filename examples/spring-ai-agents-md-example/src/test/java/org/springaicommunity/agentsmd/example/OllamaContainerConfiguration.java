@@ -18,7 +18,7 @@ class OllamaContainerConfiguration {
 
 	/**
 	 * Model baked into {@link #IMAGE}. Keep in sync with
-	 * {@code spring.ai.ollama.chat.options.model} in {@code application.properties}.
+	 * {@code spring.ai.ollama.chat.model} in {@code application.properties}.
 	 */
 	static final String MODEL = "smollm2:135m-instruct-q4_0";
 

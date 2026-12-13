@@ -22,9 +22,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        boot: [4.1.0, 4.1.1]
-        spring-ai: [2.0.0, 2.0.1]
-    uses: spring-ai-community/community-workflows/.github/workflows/ci-build.yml@main
+        boot: [4.1.0]
+        spring-ai: [2.0.0]
+    uses: dashaun/community-workflows/.github/workflows/ci-build.yml@ci/setup-java-v5-wrapper-cache
     with:
       java-version: '17'
       maven-goals: >

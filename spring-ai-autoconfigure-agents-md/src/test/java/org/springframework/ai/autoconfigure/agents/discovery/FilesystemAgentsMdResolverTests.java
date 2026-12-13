@@ -194,13 +194,16 @@ class FilesystemAgentsMdResolverTests {
 		Path instructions = repository.resolve("AGENTS.md");
 		Files.writeString(instructions, "# First version");
 		FilesystemAgentsMdResolver resolver = resolver(repository);
-		resolver.setCacheTtl(Duration.ofMillis(50));
+		resolver.setCacheTtl(Duration.ofHours(1));
 
 		assertThat(resolver.resolve(repository).toSystemPromptContext()).contains("# First version");
 		Files.writeString(instructions, "# Reloaded version");
 		assertThat(resolver.resolve(repository).toSystemPromptContext()).contains("# First version");
 
-		Thread.sleep(100);
+		// The TTL is checked on read, so shortening it expires the cached entry without
+		// depending on how fast the runner executes the assertions above.
+		resolver.setCacheTtl(Duration.ofMillis(1));
+		Thread.sleep(50);
 
 		assertThat(resolver.resolve(repository).toSystemPromptContext()).contains("# Reloaded version")
 			.doesNotContain("# First version");

@@ -2,7 +2,7 @@
 
 ## Project overview
 
-You are working on `spring-ai-agents-md`, an open-source Spring Boot 4.1 starter for
+You are working on `spring-ai-agents-md`, an open-source Spring Boot 4.1+ starter for
 Spring AI 2.x. The library loads standard AGENTS.md documents without imposing a schema
 and provides a Spring AI `CallAdvisor` that can add the complete document to `ChatClient`
 requests.

@@ -3,7 +3,7 @@
 [![CI](https://github.com/dashaun/spring-ai-agents-md/actions/workflows/ci.yml/badge.svg)](https://github.com/dashaun/spring-ai-agents-md/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-17%2B-orange.svg)](https://adoptium.net/temurin/releases/?version=17)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.x-6DB33F.svg)](https://docs.spring.io/spring-boot/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.x%20%7C%204.2.x-6DB33F.svg)](https://docs.spring.io/spring-boot/)
 [![Spring AI](https://img.shields.io/badge/Spring%20AI-2.x-6DB33F.svg)](https://docs.spring.io/spring-ai/reference/)
 
 Spring Boot auto-configuration for bringing instructions from
@@ -60,14 +60,14 @@ when the active target changes, even when other advisors append to the system me
   properties.
 - Optionally cache resolved documents with a configurable TTL.
 - Use JSpecify nullness annotations with non-null defaults across the public API.
-- Use Jackson 3 through Spring Boot 4.1 dependency management.
+- Use Jackson 3 through Spring Boot 4 dependency management.
 
 ## Requirements
 
 | Technology | Supported version |
 | :--- | :--- |
 | Java | 17 or later |
-| Spring Boot | 4.1.x |
+| Spring Boot | 4.1.x, 4.2.x |
 | Spring AI | 2.x |
 | Maven | Maven Wrapper included |
 
@@ -83,8 +83,8 @@ verifies the supported range on CI:
 
 | Property | Default | Override |
 | :--- | :--- | :--- |
-| `spring-boot.version` | `4.1.0` | `./mvnw clean test -Dspring-boot.version=4.1.1` |
-| `spring-ai.version` | `2.0.0` | `./mvnw clean test -Dspring-ai.version=2.0.1` |
+| `spring-boot.version` | `4.1.0` | `./mvnw clean test -Dspring-boot.version=4.2.0` |
+| `spring-ai.version` | `2.0.0` | `./mvnw clean test -Dspring-ai.version=2.1.0` |
 
 The continuous integration matrix builds and tests every supported combination of
 Spring Boot and Spring AI before a change is merged.

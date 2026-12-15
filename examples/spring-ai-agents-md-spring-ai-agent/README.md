@@ -76,8 +76,11 @@ restart, and the advisor's observations and metrics do not cover this agent. Use
 ## Versions
 
 Spring AI Agent 0.8.0 is built against Spring AI 2.1.0 and Spring Boot 4.2.0, so this
-module overrides the reactor's Spring AI 2.0.0 and Spring Boot 4.1.0. The tests
-therefore also confirm that the starter runs on Spring AI 2.1.
+module imports those BOMs itself, under the `spring-ai-agent.spring-ai.version` and
+`spring-ai-agent.spring-boot.version` properties. The CI matrix overrides
+`spring-ai.version` and `spring-boot.version` for the rest of the build, and leaves this
+module on the versions Spring AI Agent supports. The tests therefore also confirm that
+the starter, built against each matrix version, runs on Spring AI 2.1.
 
 ## Run the tests
 

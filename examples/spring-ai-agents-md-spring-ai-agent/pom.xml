@@ -16,11 +16,35 @@
 	<description>AGENTS.md instructions scoped per agent in a Spring AI Agent graph</description>
 
 	<properties>
-		<!-- Spring AI Agent 0.8.0 is built against Spring AI 2.1 and Spring Boot 4.2. -->
-		<spring-ai.version>2.1.0</spring-ai.version>
-		<spring-boot.version>4.2.0</spring-boot.version>
+		<!--
+			Spring AI Agent 0.8.0 is built against Spring AI 2.1 and Spring Boot 4.2. These
+			versions use their own property names so that the CI matrix, which overrides
+			spring-ai.version and spring-boot.version, does not move this module to
+			versions Spring AI Agent does not support.
+		-->
 		<spring-ai-agent.version>0.8.0</spring-ai-agent.version>
+		<spring-ai-agent.spring-ai.version>2.1.0</spring-ai-agent.spring-ai.version>
+		<spring-ai-agent.spring-boot.version>4.2.0</spring-ai-agent.spring-boot.version>
 	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-dependencies</artifactId>
+				<version>${spring-ai-agent.spring-boot.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springframework.ai</groupId>
+				<artifactId>spring-ai-bom</artifactId>
+				<version>${spring-ai-agent.spring-ai.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 
 	<dependencies>
 		<dependency>

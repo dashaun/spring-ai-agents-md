@@ -227,7 +227,7 @@ public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 
 	@Override
 	public String getName() {
-		return AgentsMdSystemAdvisor.class.getSimpleName();
+		return "AGENTS.md System Advisor";
 	}
 
 	@Override

@@ -85,7 +85,7 @@ class AgentsMdSystemAdvisorTests {
 			.startsWith("Existing instructions\n\n<!-- spring-ai-agents-md:start -->\n# AGENTS.md instructions")
 			.contains("follow the explicit user instruction", markdown);
 		assertThat(advisor.getOrder()).isEqualTo(ToolCallingAdvisor.DEFAULT_ORDER + 10);
-		assertThat(advisor.getName()).isEqualTo("AgentsMdSystemAdvisor");
+		assertThat(advisor.getName()).isEqualTo("AGENTS.md System Advisor");
 	}
 
 	@Test

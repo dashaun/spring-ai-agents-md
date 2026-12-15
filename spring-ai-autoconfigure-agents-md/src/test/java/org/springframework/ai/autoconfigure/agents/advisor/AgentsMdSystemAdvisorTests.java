@@ -44,6 +44,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,6 +86,32 @@ class AgentsMdSystemAdvisorTests {
 			.contains("follow the explicit user instruction", markdown);
 		assertThat(advisor.getOrder()).isEqualTo(ToolCallingAdvisor.DEFAULT_ORDER + 10);
 		assertThat(advisor.getName()).isEqualTo("AgentsMdSystemAdvisor");
+	}
+
+	@Test
+	void usesTheDefaultOrderUnlessTheBuilderOverridesIt() {
+		AgentsMdResolver resolver = target -> new AgentsMdResolution(target, List.of());
+		AgentsMdTargetPathResolver targetPathResolver = request -> Path.of(".");
+
+		assertThat(AgentsMdSystemAdvisor.of(new AgentsMdDocument("# Instructions")).getOrder())
+			.isEqualTo(AgentsMdSystemAdvisor.DEFAULT_ORDER)
+			.isEqualTo(ToolCallingAdvisor.DEFAULT_ORDER + 10);
+		assertThat(AgentsMdSystemAdvisor.builder()
+			.resolver(resolver)
+			.targetPathResolver(targetPathResolver)
+			.order(Ordered.HIGHEST_PRECEDENCE + 500)
+			.build()
+			.getOrder()).isEqualTo(Ordered.HIGHEST_PRECEDENCE + 500);
+	}
+
+	@Test
+	void rejectsAnOrderAtThePrecedenceBounds() {
+		assertThatThrownBy(() -> AgentsMdSystemAdvisor.builder().order(Ordered.HIGHEST_PRECEDENCE))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("order must be between");
+		assertThatThrownBy(() -> AgentsMdSystemAdvisor.builder().order(Ordered.LOWEST_PRECEDENCE))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("order must be between");
 	}
 
 	@Test

@@ -45,6 +45,7 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.util.Assert;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 
 /**
@@ -62,6 +63,11 @@ public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 
 	private static final String CONTEXT_END = "<!-- spring-ai-agents-md:end -->";
 
+	/**
+	 * Default advisor order: immediately after Spring AI's tool-calling advisor.
+	 */
+	public static final int DEFAULT_ORDER = ToolCallingAdvisor.DEFAULT_ORDER + 10;
+
 	private final AgentsMdResolver resolver;
 
 	private final AgentsMdTargetPathResolver targetPathResolver;
@@ -71,6 +77,8 @@ public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 	private final @Nullable DistributionSummary contextSize;
 
 	private final @Nullable ApplicationEventPublisher eventPublisher;
+
+	private final int order;
 
 	/**
 	 * Create an advisor that always injects a single document.
@@ -160,6 +168,7 @@ public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 					.baseUnit("characters")
 					.register(builder.meterRegistry);
 		this.eventPublisher = builder.eventPublisher;
+		this.order = builder.order;
 	}
 
 	/**
@@ -223,7 +232,7 @@ public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 
 	@Override
 	public int getOrder() {
-		return ToolCallingAdvisor.DEFAULT_ORDER + 10;
+		return this.order;
 	}
 
 	private ChatClientRequest augment(ChatClientRequest request, String context) {
@@ -296,6 +305,8 @@ public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 
 		private @Nullable ApplicationEventPublisher eventPublisher;
 
+		private int order = DEFAULT_ORDER;
+
 		private Builder() {
 		}
 
@@ -349,6 +360,19 @@ public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 		 */
 		public Builder eventPublisher(@Nullable ApplicationEventPublisher eventPublisher) {
 			this.eventPublisher = eventPublisher;
+			return this;
+		}
+
+		/**
+		 * Set the advisor order. Defaults to {@link #DEFAULT_ORDER}.
+		 * @param order the order, between {@link Ordered#HIGHEST_PRECEDENCE} and
+		 * {@link Ordered#LOWEST_PRECEDENCE}
+		 * @return this builder
+		 */
+		public Builder order(int order) {
+			Assert.isTrue(order > Ordered.HIGHEST_PRECEDENCE && order < Ordered.LOWEST_PRECEDENCE,
+					"order must be between Ordered.HIGHEST_PRECEDENCE and Ordered.LOWEST_PRECEDENCE");
+			this.order = order;
 			return this;
 		}
 

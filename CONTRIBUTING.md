@@ -81,3 +81,27 @@ change affects users.
 
 By submitting a contribution, you agree that it may be distributed under this project's
 [Apache License 2.0](LICENSE).
+
+## Releasing
+
+Until the project publishes to Maven Central, releases go to a public Maven repository in
+Google Cloud Artifact Registry. Maintainers publish with the `artifact-registry` profile,
+which attaches source and Javadoc jars and authenticates with `gcloud` application-default
+credentials:
+
+1. Merge a pull request that sets the release version, for example
+   `./mvnw versions:set -DnewVersion=0.1.0 -DgenerateBackupPoms=false`.
+2. From that commit on `main`, publish:
+
+   ```bash
+   gcloud auth application-default login
+   ./mvnw -Partifact-registry -Dartifact-registry.project=PROJECT_ID clean deploy
+   ```
+
+   The profile defaults to the `maven-public` repository in `us-central1`; override them
+   with `-Dartifact-registry.repository` and `-Dartifact-registry.location`.
+3. Tag the commit (`git tag -s v0.1.0`), push the tag, and create a GitHub release with
+   the changes.
+4. Merge a pull request that moves `main` to the next snapshot version.
+
+Examples set `maven.deploy.skip` and are never published.

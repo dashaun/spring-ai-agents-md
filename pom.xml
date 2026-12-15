@@ -86,6 +86,14 @@
 	</dependencyManagement>
 
 	<build>
+		<extensions>
+			<!-- Lets `-Partifact-registry deploy` authenticate with gcloud credentials. -->
+			<extension>
+				<groupId>com.google.cloud.artifactregistry</groupId>
+				<artifactId>artifactregistry-maven-wagon</artifactId>
+				<version>2.2.5</version>
+			</extension>
+		</extensions>
 		<pluginManagement>
 			<plugins>
 				<plugin>
@@ -168,4 +176,81 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!--
+			Publishes to a public Google Cloud Artifact Registry Maven repository until the
+			project publishes to Maven Central. Requires gcloud application-default
+			credentials and the Artifact Registry project id:
+			./mvnw -Partifact-registry -Dartifact-registry.project=PROJECT_ID deploy
+		-->
+		<profile>
+			<id>artifact-registry</id>
+			<properties>
+				<artifact-registry.location>us-central1</artifact-registry.location>
+				<artifact-registry.repository>maven-public</artifact-registry.repository>
+				<artifact-registry.url>artifactregistry://${artifact-registry.location}-maven.pkg.dev/${artifact-registry.project}/${artifact-registry.repository}</artifact-registry.url>
+			</properties>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-enforcer-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>require-artifact-registry-project</id>
+								<goals>
+									<goal>enforce</goal>
+								</goals>
+								<configuration>
+									<rules>
+										<requireProperty>
+											<property>artifact-registry.project</property>
+											<message>Set -Dartifact-registry.project to the Google Cloud project id.</message>
+										</requireProperty>
+									</rules>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-source-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>attach-sources</id>
+								<goals>
+									<goal>jar-no-fork</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-javadoc-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>attach-javadocs</id>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+			<distributionManagement>
+				<repository>
+					<id>artifact-registry</id>
+					<name>Google Cloud Artifact Registry</name>
+					<url>${artifact-registry.url}</url>
+				</repository>
+				<snapshotRepository>
+					<id>artifact-registry</id>
+					<name>Google Cloud Artifact Registry</name>
+					<url>${artifact-registry.url}</url>
+				</snapshotRepository>
+			</distributionManagement>
+		</profile>
+	</profiles>
 </project>

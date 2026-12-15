@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.springaicommunity.agentsmd.codingagent;
 
 import java.util.List;
@@ -17,10 +33,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @SpringBootTest(args = "help", properties = "spring.shell.interactive.enabled=false")
+/**
+ * Tests for the repository steward shell commands.
+ * @author DaShaun Carter
+ */
 class RepositoryStewardCommandsTests {
 
 	@Autowired
@@ -34,9 +54,9 @@ class RepositoryStewardCommandsTests {
 
 	@Test
 	void asksAnAgentsMdAwareChatClient() {
-		when(this.chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
-		when(this.chatModel.call(any(Prompt.class)))
-			.thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Ready to steward.")))));
+		given(this.chatModel.getOptions()).willReturn(ChatOptions.builder().build());
+		given(this.chatModel.call(any(Prompt.class)))
+			.willReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Ready to steward.")))));
 
 		assertThat(this.commands.steward("What instructions apply?")).isEqualTo("Ready to steward.");
 
@@ -44,15 +64,15 @@ class RepositoryStewardCommandsTests {
 		verify(this.chatModel).call(prompt.capture());
 		assertThat(prompt.getValue().getSystemMessage().getText()).contains("You are a repository steward.")
 			.contains("File changes are proposals until the user explicitly runs `apply-change`");
-		assertThat(this.toolCallbacks.getToolCallbacks()).extracting(callback -> callback.getToolDefinition().name())
+		assertThat(this.toolCallbacks.getToolCallbacks()).extracting((callback) -> callback.getToolDefinition().name())
 			.containsExactlyInAnyOrder("listFiles", "readFile", "searchFiles", "proposePatch");
 	}
 
 	@Test
 	void rejectsFabricatedProposalIdsWhenNoToolCreatedAProposal() {
-		when(this.chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
-		when(this.chatModel.call(any(Prompt.class)))
-			.thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Created fake-id.")))));
+		given(this.chatModel.getOptions()).willReturn(ChatOptions.builder().build());
+		given(this.chatModel.call(any(Prompt.class)))
+			.willReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Created fake-id.")))));
 
 		assertThat(this.commands.steward("Propose a README change"))
 			.contains("No proposal was created", "no proposal ID is valid")

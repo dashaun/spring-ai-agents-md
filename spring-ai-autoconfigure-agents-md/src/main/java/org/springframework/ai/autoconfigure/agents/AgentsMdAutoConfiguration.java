@@ -1,15 +1,31 @@
+/*
+ * Copyright 2026-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.springframework.ai.autoconfigure.agents;
 
 import java.nio.file.Path;
 import java.util.Map;
 
-import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 
 import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdActivePath;
 import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdAdvisorParams;
-import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdTargetPathResolver;
 import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdSystemAdvisor;
+import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdTargetPathResolver;
 import org.springframework.ai.autoconfigure.agents.advisor.DefaultAgentsMdTargetPathResolver;
 import org.springframework.ai.autoconfigure.agents.config.AgentsMdProperties;
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolver;
@@ -23,13 +39,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ResourceLoader;
 
 /**
  * Auto-configuration for loading AGENTS.md and making its instructions available to
  * Spring AI.
+ *
+ * @author DaShaun Carter
  */
 @AutoConfiguration
 @ConditionalOnClass(ChatClient.class)
@@ -48,10 +66,9 @@ public class AgentsMdAutoConfiguration {
 	AgentsMdResolver agentsMdResolver(AgentsMdReader reader, AgentsMdProperties properties,
 			ResourceLoader resourceLoader) {
 		FilesystemAgentsMdResolver resolver = new FilesystemAgentsMdResolver(reader, resourceLoader,
-				properties.getLocation(), properties.getFallbackLocation(), workingDirectory(),
-				properties.getMaxDepth(), properties.getMaxDocuments(), properties.getMaxDocumentSize().toBytes(),
-				properties.getMaxTotalSize().toBytes());
-		resolver.setCacheTtl(properties.getCacheTtl());
+				properties.location(), properties.fallbackLocation(), workingDirectory(), properties.maxDepth(),
+				properties.maxDocuments(), properties.maxDocumentSize().toBytes(), properties.maxTotalSize().toBytes());
+		resolver.setCacheTtl(properties.cacheTtl());
 		return resolver;
 	}
 
@@ -82,10 +99,10 @@ public class AgentsMdAutoConfiguration {
 	@ConditionalOnProperty(prefix = "spring.ai.agents-md", name = "inject-into-system-prompt", havingValue = "true",
 			matchIfMissing = true)
 	ChatClientBuilderCustomizer agentsMdChatClientBuilderCustomizer(AgentsMdSystemAdvisor advisor) {
-		return builder -> {
+		return (builder) -> {
 			AgentsMdActivePath activePath = new AgentsMdActivePath();
 			builder
-				.defaultAdvisors(spec -> spec.advisors(advisor).param(AgentsMdAdvisorParams.ACTIVE_PATH, activePath));
+				.defaultAdvisors((spec) -> spec.advisors(advisor).param(AgentsMdAdvisorParams.ACTIVE_PATH, activePath));
 			builder.defaultToolContext(Map.of(AgentsMdAdvisorParams.ACTIVE_PATH, activePath));
 		};
 	}

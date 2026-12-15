@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.springframework.ai.autoconfigure.agents.advisor;
 
 import java.nio.file.Path;
@@ -10,33 +26,39 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Flux;
 
-import org.springframework.ai.autoconfigure.agents.observation.AgentsMdObservations;
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolution;
+import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolutionOutcome;
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolver;
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResource;
-import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolutionOutcome;
 import org.springframework.ai.autoconfigure.agents.observation.AgentsMdLimitReachedEvent;
+import org.springframework.ai.autoconfigure.agents.observation.AgentsMdObservations;
 import org.springframework.ai.autoconfigure.agents.parser.AgentsMdDocument;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
+import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
-import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.context.ApplicationEventPublisher;
-import reactor.core.publisher.Flux;
+import org.springframework.core.Ordered;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
+/**
+ * Tests for the system advisor.
+ *
+ * @author DaShaun Carter
+ */
 class AgentsMdSystemAdvisorTests {
 
 	@Test
@@ -53,7 +75,7 @@ class AgentsMdSystemAdvisorTests {
 				new Prompt(List.of(new SystemMessage("Existing instructions"), new UserMessage("Hello"))), Map.of());
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
 		ChatClientResponse response = response();
-		when(chain.nextCall(any())).thenReturn(response);
+		given(chain.nextCall(any())).willReturn(response);
 
 		assertThat(advisor.adviseCall(request, chain)).isSameAs(response);
 
@@ -63,7 +85,33 @@ class AgentsMdSystemAdvisorTests {
 			.startsWith("Existing instructions\n\n<!-- spring-ai-agents-md:start -->\n# AGENTS.md instructions")
 			.contains("follow the explicit user instruction", markdown);
 		assertThat(advisor.getOrder()).isEqualTo(ToolCallingAdvisor.DEFAULT_ORDER + 10);
-		assertThat(advisor.getName()).isEqualTo("AgentsMdSystemAdvisor");
+		assertThat(advisor.getName()).isEqualTo("AGENTS.md System Advisor");
+	}
+
+	@Test
+	void usesTheDefaultOrderUnlessTheBuilderOverridesIt() {
+		AgentsMdResolver resolver = (target) -> new AgentsMdResolution(target, List.of());
+		AgentsMdTargetPathResolver targetPathResolver = (request) -> Path.of(".");
+
+		assertThat(AgentsMdSystemAdvisor.of(new AgentsMdDocument("# Instructions")).getOrder())
+			.isEqualTo(AgentsMdSystemAdvisor.DEFAULT_ORDER)
+			.isEqualTo(ToolCallingAdvisor.DEFAULT_ORDER + 10);
+		assertThat(AgentsMdSystemAdvisor.builder()
+			.resolver(resolver)
+			.targetPathResolver(targetPathResolver)
+			.order(Ordered.HIGHEST_PRECEDENCE + 500)
+			.build()
+			.getOrder()).isEqualTo(Ordered.HIGHEST_PRECEDENCE + 500);
+	}
+
+	@Test
+	void rejectsAnOrderAtThePrecedenceBounds() {
+		assertThatThrownBy(() -> AgentsMdSystemAdvisor.builder().order(Ordered.HIGHEST_PRECEDENCE))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("order must be between");
+		assertThatThrownBy(() -> AgentsMdSystemAdvisor.builder().order(Ordered.LOWEST_PRECEDENCE))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("order must be between");
 	}
 
 	@Test
@@ -72,7 +120,7 @@ class AgentsMdSystemAdvisorTests {
 		AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.of(new AgentsMdDocument(markdown));
 		ChatClientRequest request = new ChatClientRequest(new Prompt(new UserMessage("Hello")), Map.of());
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request, chain);
 
@@ -89,7 +137,7 @@ class AgentsMdSystemAdvisorTests {
 		AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.of(new AgentsMdDocument(markdown));
 		ChatClientRequest request = new ChatClientRequest(new Prompt(new UserMessage("Hello")), Map.of());
 		StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
-		when(chain.nextStream(any())).thenReturn(Flux.just(response()));
+		given(chain.nextStream(any())).willReturn(Flux.just(response()));
 
 		assertThat(advisor.adviseStream(request, chain).collectList().block()).hasSize(1);
 
@@ -104,7 +152,7 @@ class AgentsMdSystemAdvisorTests {
 	void resolvesInstructionsForTheExplicitRequestTarget() {
 		Path target = Path.of("module/src/Example.java");
 		AgentsMdResolver resolver = mock(AgentsMdResolver.class);
-		when(resolver.resolve(target)).thenReturn(new AgentsMdResolution(target,
+		given(resolver.resolve(target)).willReturn(new AgentsMdResolution(target,
 				List.of(new AgentsMdResource("module/AGENTS.md", new AgentsMdDocument("# Module instructions")))));
 		AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.builder()
 			.resolver(resolver)
@@ -114,7 +162,7 @@ class AgentsMdSystemAdvisorTests {
 		ChatClientRequest request = new ChatClientRequest(new Prompt(new UserMessage("Hello")),
 				Map.of(AgentsMdAdvisorParams.TARGET_PATH, target));
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request, chain);
 
@@ -129,7 +177,7 @@ class AgentsMdSystemAdvisorTests {
 	void replacesPreviouslyInjectedInstructionsWhenAToolChangesTheActivePath() {
 		Path firstTarget = Path.of("first/Example.java");
 		Path secondTarget = Path.of("second/Example.java");
-		AgentsMdResolver resolver = target -> new AgentsMdResolution(target,
+		AgentsMdResolver resolver = (target) -> new AgentsMdResolution(target,
 				List.of(new AgentsMdResource(target.toString(), new AgentsMdDocument("# " + target.getName(0)))));
 		AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.builder()
 			.resolver(resolver)
@@ -141,14 +189,14 @@ class AgentsMdSystemAdvisorTests {
 		ChatClientRequest request = new ChatClientRequest(new Prompt(new UserMessage("Hello")),
 				Map.of(AgentsMdAdvisorParams.ACTIVE_PATH, activePath));
 		CallAdvisorChain firstChain = mock(CallAdvisorChain.class);
-		when(firstChain.nextCall(any())).thenReturn(response());
+		given(firstChain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request, firstChain);
 		var firstRequest = org.mockito.ArgumentCaptor.forClass(ChatClientRequest.class);
 		verify(firstChain).nextCall(firstRequest.capture());
 		activePath.update(secondTarget);
 		CallAdvisorChain secondChain = mock(CallAdvisorChain.class);
-		when(secondChain.nextCall(any())).thenReturn(response());
+		given(secondChain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(firstRequest.getValue(), secondChain);
 
@@ -164,7 +212,7 @@ class AgentsMdSystemAdvisorTests {
 	void replacesPreviouslyInjectedInstructionsEvenWhenAnotherAdvisorAppendsText() {
 		Path firstTarget = Path.of("first/Example.java");
 		Path secondTarget = Path.of("second/Example.java");
-		AgentsMdResolver resolver = target -> new AgentsMdResolution(target,
+		AgentsMdResolver resolver = (target) -> new AgentsMdResolution(target,
 				List.of(new AgentsMdResource(target.toString(), new AgentsMdDocument("# " + target.getName(0)))));
 		AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.builder()
 			.resolver(resolver)
@@ -176,20 +224,20 @@ class AgentsMdSystemAdvisorTests {
 		ChatClientRequest request = new ChatClientRequest(new Prompt(new UserMessage("Hello")),
 				Map.of(AgentsMdAdvisorParams.ACTIVE_PATH, activePath));
 		CallAdvisorChain firstChain = mock(CallAdvisorChain.class);
-		when(firstChain.nextCall(any())).thenReturn(response());
+		given(firstChain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request, firstChain);
 		var firstRequest = org.mockito.ArgumentCaptor.forClass(ChatClientRequest.class);
 		verify(firstChain).nextCall(firstRequest.capture());
 		Prompt appendedPrompt = firstRequest.getValue()
 			.prompt()
-			.augmentSystemMessage(systemMessage -> systemMessage.mutate()
+			.augmentSystemMessage((systemMessage) -> systemMessage.mutate()
 				.text(systemMessage.getText() + "\n\nAppended by another advisor")
 				.build());
 		ChatClientRequest appended = firstRequest.getValue().mutate().prompt(appendedPrompt).build();
 		activePath.update(secondTarget);
 		CallAdvisorChain secondChain = mock(CallAdvisorChain.class);
-		when(secondChain.nextCall(any())).thenReturn(response());
+		given(secondChain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(appended, secondChain);
 
@@ -203,7 +251,7 @@ class AgentsMdSystemAdvisorTests {
 	@Test
 	void removesPreviouslyInjectedMarkersWhenNoDocumentsApply() {
 		AtomicBoolean hasDocument = new AtomicBoolean(true);
-		AgentsMdResolver resolver = target -> hasDocument.get()
+		AgentsMdResolver resolver = (target) -> hasDocument.get()
 				? new AgentsMdResolution(target,
 						List.of(new AgentsMdResource("AGENTS.md", new AgentsMdDocument("# Root"))))
 				: new AgentsMdResolution(target, List.of());
@@ -214,7 +262,7 @@ class AgentsMdSystemAdvisorTests {
 			.build();
 		ChatClientRequest request = new ChatClientRequest(new Prompt(new UserMessage("Hello")), Map.of());
 		CallAdvisorChain firstChain = mock(CallAdvisorChain.class);
-		when(firstChain.nextCall(any())).thenReturn(response());
+		given(firstChain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request, firstChain);
 		var firstRequest = org.mockito.ArgumentCaptor.forClass(ChatClientRequest.class);
@@ -223,7 +271,7 @@ class AgentsMdSystemAdvisorTests {
 			.contains("<!-- spring-ai-agents-md:start -->");
 		hasDocument.set(false);
 		CallAdvisorChain secondChain = mock(CallAdvisorChain.class);
-		when(secondChain.nextCall(any())).thenReturn(response());
+		given(secondChain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(firstRequest.getValue(), secondChain);
 
@@ -242,7 +290,7 @@ class AgentsMdSystemAdvisorTests {
 		AgentsMdSystemAdvisor advisor = new AgentsMdSystemAdvisor(new AgentsMdDocument("# Instructions"), registry);
 		ChatClientRequest request = new ChatClientRequest(new Prompt(new UserMessage("Hello")), Map.of());
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request, chain);
 
@@ -261,18 +309,18 @@ class AgentsMdSystemAdvisorTests {
 		RecordingObservationHandler handler = new RecordingObservationHandler();
 		observationRegistry.observationConfig().observationHandler(handler);
 		SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-		AgentsMdResolver resolver = target -> target.endsWith("empty") ? new AgentsMdResolution(target, List.of())
-				: new AgentsMdResolution(target,
-						List.of(new AgentsMdResource("AGENTS.md", new AgentsMdDocument("# Root")),
-								new AgentsMdResource("module/AGENTS.md", new AgentsMdDocument("# Module"))));
+		List<AgentsMdResource> resources = List.of(new AgentsMdResource("AGENTS.md", new AgentsMdDocument("# Root")),
+				new AgentsMdResource("module/AGENTS.md", new AgentsMdDocument("# Module")));
+		AgentsMdResolver resolver = (target) -> target.endsWith("empty") ? new AgentsMdResolution(target, List.of())
+				: new AgentsMdResolution(target, resources);
 		AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.builder()
 			.resolver(resolver)
-			.targetPathResolver(request -> (Path) request.context().get(AgentsMdAdvisorParams.TARGET_PATH))
+			.targetPathResolver((request) -> (Path) request.context().get(AgentsMdAdvisorParams.TARGET_PATH))
 			.observationRegistry(observationRegistry)
 			.meterRegistry(meterRegistry)
 			.build();
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request(Map.of(AgentsMdAdvisorParams.TARGET_PATH, Path.of("empty"))), chain);
 		advisor.adviseCall(request(Map.of(AgentsMdAdvisorParams.TARGET_PATH, Path.of("multiple"))), chain);
@@ -286,18 +334,18 @@ class AgentsMdSystemAdvisorTests {
 	@Test
 	void publishesOneApplicationEventWhenAResolutionLimitIsReached() {
 		Path target = Path.of("module/Example.java");
-		AgentsMdResolver resolver = ignored -> new AgentsMdResolution(target,
+		AgentsMdResolver resolver = (ignored) -> new AgentsMdResolution(target,
 				List.of(new AgentsMdResource("AGENTS.md", new AgentsMdDocument("# Root"))),
 				AgentsMdResolutionOutcome.SIZE_LIMIT, 256 * 1024);
 		ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
 		AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.builder()
 			.resolver(resolver)
-			.targetPathResolver(request -> target)
+			.targetPathResolver((request) -> target)
 			.observationRegistry(ObservationRegistry.NOOP)
 			.eventPublisher(publisher)
 			.build();
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request(Map.of()), chain);
 
@@ -316,7 +364,7 @@ class AgentsMdSystemAdvisorTests {
 	@Test
 	void builderRequiresAResolver() {
 		assertThatThrownBy(
-				() -> AgentsMdSystemAdvisor.builder().targetPathResolver(request -> Path.of("target")).build())
+				() -> AgentsMdSystemAdvisor.builder().targetPathResolver((request) -> Path.of("target")).build())
 			.isInstanceOf(IllegalArgumentException.class)
 			.hasMessageContaining("AgentsMdResolver must not be null");
 	}
@@ -324,7 +372,7 @@ class AgentsMdSystemAdvisorTests {
 	@Test
 	void builderRequiresATargetPathResolver() {
 		assertThatThrownBy(() -> AgentsMdSystemAdvisor.builder()
-			.resolver(target -> new AgentsMdResolution(target, List.of()))
+			.resolver((target) -> new AgentsMdResolution(target, List.of()))
 			.build()).isInstanceOf(IllegalArgumentException.class)
 			.hasMessageContaining("AgentsMdTargetPathResolver must not be null");
 	}
@@ -333,7 +381,7 @@ class AgentsMdSystemAdvisorTests {
 	void deprecatedDocumentConstructorStillInjectsTheDocument() {
 		AgentsMdSystemAdvisor advisor = new AgentsMdSystemAdvisor(new AgentsMdDocument("# Legacy"));
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request(Map.of()), chain);
 
@@ -347,7 +395,7 @@ class AgentsMdSystemAdvisorTests {
 		AgentsMdSystemAdvisor advisor = new AgentsMdSystemAdvisor(new AgentsMdDocument("# Legacy"),
 				ObservationRegistry.NOOP);
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request(Map.of()), chain);
 
@@ -358,12 +406,12 @@ class AgentsMdSystemAdvisorTests {
 
 	@Test
 	void deprecatedResolverConstructorStillResolves() {
-		AgentsMdResolver resolver = target -> new AgentsMdResolution(target,
+		AgentsMdResolver resolver = (target) -> new AgentsMdResolution(target,
 				List.of(new AgentsMdResource("AGENTS.md", new AgentsMdDocument("# Legacy"))));
 		AgentsMdSystemAdvisor advisor = new AgentsMdSystemAdvisor(resolver,
 				new DefaultAgentsMdTargetPathResolver(Path.of("workspace")), ObservationRegistry.NOOP);
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request(Map.of()), chain);
 
@@ -375,12 +423,12 @@ class AgentsMdSystemAdvisorTests {
 	@Test
 	void deprecatedResolverAndMeterConstructorStillResolves() {
 		SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-		AgentsMdResolver resolver = target -> new AgentsMdResolution(target,
+		AgentsMdResolver resolver = (target) -> new AgentsMdResolution(target,
 				List.of(new AgentsMdResource("AGENTS.md", new AgentsMdDocument("# Legacy"))));
 		AgentsMdSystemAdvisor advisor = new AgentsMdSystemAdvisor(resolver,
 				new DefaultAgentsMdTargetPathResolver(Path.of("workspace")), ObservationRegistry.NOOP, meterRegistry);
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request(Map.of()), chain);
 
@@ -390,14 +438,14 @@ class AgentsMdSystemAdvisorTests {
 	@Test
 	void deprecatedFullConstructorStillResolvesAndPublishesEvents() {
 		Path target = Path.of("module/Example.java");
-		AgentsMdResolver resolver = ignored -> new AgentsMdResolution(target,
+		AgentsMdResolver resolver = (ignored) -> new AgentsMdResolution(target,
 				List.of(new AgentsMdResource("AGENTS.md", new AgentsMdDocument("# Legacy"))),
 				AgentsMdResolutionOutcome.SIZE_LIMIT, 256 * 1024);
 		ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
-		AgentsMdSystemAdvisor advisor = new AgentsMdSystemAdvisor(resolver, request -> target, ObservationRegistry.NOOP,
-				null, publisher);
+		AgentsMdSystemAdvisor advisor = new AgentsMdSystemAdvisor(resolver, (request) -> target,
+				ObservationRegistry.NOOP, null, publisher);
 		CallAdvisorChain chain = mock(CallAdvisorChain.class);
-		when(chain.nextCall(any())).thenReturn(response());
+		given(chain.nextCall(any())).willReturn(response());
 
 		advisor.adviseCall(request(Map.of()), chain);
 

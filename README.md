@@ -180,6 +180,7 @@ AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.builder()
     .resolver(resolver)
     .targetPathResolver(targetPathResolver)
     .observationRegistry(observationRegistry)
+    .order(AgentsMdSystemAdvisor.DEFAULT_ORDER) // optional
     .build();
 
 AgentsMdSystemAdvisor single = AgentsMdSystemAdvisor.of(new AgentsMdDocument(markdown));

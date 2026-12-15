@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.springframework.ai.autoconfigure.agents.discovery;
 
 import java.nio.file.Files;
@@ -13,6 +29,11 @@ import org.springframework.core.io.DefaultResourceLoader;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Tests for the filesystem resolver.
+ *
+ * @author DaShaun Carter
+ */
 class FilesystemAgentsMdResolverTests {
 
 	@TempDir
@@ -30,7 +51,7 @@ class FilesystemAgentsMdResolverTests {
 		AgentsMdResolution resolution = resolver(repository).resolve(target);
 
 		assertThat(resolution.target()).isEqualTo(target.toAbsolutePath().normalize());
-		assertThat(resolution.resources()).extracting(resource -> resource.document().content())
+		assertThat(resolution.resources()).extracting((resource) -> resource.document().content())
 			.containsExactly("# Repository instructions", "# Module instructions");
 		assertThat(resolution.resources()).extracting(AgentsMdResource::location)
 			.containsExactly("AGENTS.md", Path.of("module", "AGENTS.md").toString());
@@ -93,7 +114,7 @@ class FilesystemAgentsMdResolverTests {
 		AgentsMdResolution resolution = resolver(workspace).resolve(outside.resolve("Example.java"));
 
 		assertThat(resolution.resources()).singleElement()
-			.satisfies(resource -> assertThat(resource.location()).isEqualTo("classpath:sample-agents.md"));
+			.satisfies((resource) -> assertThat(resource.location()).isEqualTo("classpath:sample-agents.md"));
 		assertThat(resolution.toSystemPromptContext()).doesNotContain("# Outside instructions");
 	}
 
@@ -106,7 +127,7 @@ class FilesystemAgentsMdResolverTests {
 		AgentsMdResolution resolution = resolver(repository).resolve(repository);
 
 		assertThat(resolution.resources()).singleElement()
-			.satisfies(resource -> assertThat(resource.document().content()).isEqualTo("# Filesystem instructions"));
+			.satisfies((resource) -> assertThat(resource.document().content()).isEqualTo("# Filesystem instructions"));
 	}
 
 	@Test
@@ -114,7 +135,7 @@ class FilesystemAgentsMdResolverTests {
 		AgentsMdResolution resolution = resolver(this.temporaryDirectory).resolve(this.temporaryDirectory);
 
 		assertThat(resolution.resources()).singleElement()
-			.satisfies(resource -> assertThat(resource.location()).isEqualTo("classpath:sample-agents.md"));
+			.satisfies((resource) -> assertThat(resource.location()).isEqualTo("classpath:sample-agents.md"));
 	}
 
 	@Test
@@ -142,7 +163,7 @@ class FilesystemAgentsMdResolverTests {
 		AgentsMdResolution resolution = resolver.resolve(repository);
 
 		assertThat(resolution.resources()).singleElement()
-			.satisfies(resource -> assertThat(resource.location()).isEqualTo("classpath:sample-agents.md"));
+			.satisfies((resource) -> assertThat(resource.location()).isEqualTo("classpath:sample-agents.md"));
 		assertThat(resolution.toSystemPromptContext()).doesNotContain("# Filesystem instructions");
 	}
 
@@ -232,7 +253,7 @@ class FilesystemAgentsMdResolverTests {
 
 		AgentsMdResolution resolution = resolver(repository, 32, 16, 64, 300).resolve(module);
 
-		assertThat(resolution.resources()).extracting(resource -> resource.document().content())
+		assertThat(resolution.resources()).extracting((resource) -> resource.document().content())
 			.containsExactly("123456");
 		assertThat(resolution.outcome()).isEqualTo(AgentsMdResolutionOutcome.SIZE_LIMIT);
 	}

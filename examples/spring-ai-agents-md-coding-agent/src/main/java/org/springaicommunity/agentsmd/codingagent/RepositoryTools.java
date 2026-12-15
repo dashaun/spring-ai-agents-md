@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.springaicommunity.agentsmd.codingagent;
 
 import java.io.IOException;
@@ -15,6 +31,11 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+/**
+ * Tools exposed to the coding agent.
+ *
+ * @author DaShaun Carter
+ */
 @Component
 final class RepositoryTools {
 
@@ -37,7 +58,7 @@ final class RepositoryTools {
 		}
 		try (Stream<Path> entries = Files.list(directory)) {
 			List<Path> accepted = entries.filter(this::isVisible)
-				.sorted(Comparator.comparing(candidate -> candidate.getFileName().toString()))
+				.sorted(Comparator.comparing((candidate) -> candidate.getFileName().toString()))
 				.limit(this.workspace.properties().maxListEntries() + 1L)
 				.toList();
 			boolean limited = accepted.size() > this.workspace.properties().maxListEntries();
@@ -70,8 +91,8 @@ final class RepositoryTools {
 		if (!Files.isRegularFile(file) || isTooLarge(file)) {
 			return "The path is not a readable text file within the configured size limit.";
 		}
-		int first = startLine == null ? 1 : Math.max(startLine, 1);
-		int count = lineCount == null || lineCount <= 0 ? this.workspace.properties().maxReadLines()
+		int first = (startLine != null) ? Math.max(startLine, 1) : 1;
+		int count = (lineCount == null || lineCount <= 0) ? this.workspace.properties().maxReadLines()
 				: Math.min(lineCount, this.workspace.properties().maxReadLines());
 		try {
 			List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
@@ -161,7 +182,8 @@ final class RepositoryTools {
 				return "The exact text to replace was not found; read the file again before proposing a change.";
 			}
 			if (current.indexOf(oldText, first + oldText.length()) >= 0) {
-				return "The exact text appears more than once; include more surrounding context so the replacement is unique.";
+				return "The exact text appears more than once; "
+						+ "include more surrounding context so the replacement is unique.";
 			}
 			proposed = current.substring(0, first) + newText + current.substring(first + oldText.length());
 		}

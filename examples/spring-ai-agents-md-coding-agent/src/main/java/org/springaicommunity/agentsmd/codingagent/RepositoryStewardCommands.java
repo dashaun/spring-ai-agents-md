@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026-present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package org.springaicommunity.agentsmd.codingagent;
 
 import java.util.LinkedHashSet;
@@ -12,6 +28,11 @@ import org.springframework.shell.core.command.annotation.Argument;
 import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.stereotype.Component;
 
+/**
+ * Shell commands for the repository steward.
+ *
+ * @author DaShaun Carter
+ */
 @Component
 class RepositoryStewardCommands {
 
@@ -46,7 +67,7 @@ class RepositoryStewardCommands {
 		created.removeAll(before);
 		if (!created.isEmpty()) {
 			return created.stream()
-				.map(id -> "Created " + id + ". No file was changed. Review it with `show-change " + id
+				.map((id) -> "Created " + id + ". No file was changed. Review it with `show-change " + id
 						+ "` and approve it with `apply-change " + id + "`.")
 				.collect(Collectors.joining(System.lineSeparator()));
 		}
@@ -71,7 +92,7 @@ class RepositoryStewardCommands {
 		}
 		return resolution.resources()
 			.stream()
-			.map(resource -> resource.location().toString())
+			.map((resource) -> resource.location().toString())
 			.collect(Collectors.joining(System.lineSeparator(), "Applicable AGENTS.md files (broadest first):\n", ""));
 	}
 

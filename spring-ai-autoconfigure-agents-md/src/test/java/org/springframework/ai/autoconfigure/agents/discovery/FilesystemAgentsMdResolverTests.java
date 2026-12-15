@@ -287,6 +287,62 @@ class FilesystemAgentsMdResolverTests {
 		assertThat(resolution.outcome()).isEqualTo(AgentsMdResolutionOutcome.DEPTH_LIMIT);
 	}
 
+	@Test
+	void boundaryStopsDiscoveryBelowTheRepositoryRoot() throws Exception {
+		Path repository = Files.createDirectories(this.temporaryDirectory.resolve("repository"));
+		Files.createDirectory(repository.resolve(".git"));
+		Files.writeString(repository.resolve("AGENTS.md"), "# Repository instructions");
+		Path application = Files.createDirectories(repository.resolve("examples/application"));
+		Files.writeString(application.resolve("AGENTS.md"), "# Application instructions");
+		Path workspace = Files.createDirectories(application.resolve("workspace"));
+		Files.writeString(workspace.resolve("AGENTS.md"), "# Workspace instructions");
+		FilesystemAgentsMdResolver resolver = resolver(repository);
+		resolver.setBoundary(application);
+
+		AgentsMdResolution resolution = resolver.resolve(workspace);
+
+		assertThat(resolution.outcome()).isEqualTo(AgentsMdResolutionOutcome.COMPLETE);
+		assertThat(resolution.resources()).extracting((resource) -> resource.document().content())
+			.containsExactly("# Application instructions", "# Workspace instructions");
+		assertThat(resolution.resources()).extracting(AgentsMdResource::location)
+			.containsExactly("AGENTS.md", Path.of("workspace", "AGENTS.md").toString());
+	}
+
+	@Test
+	void targetsOutsideTheBoundaryUseTheFallback() throws Exception {
+		Path repository = Files.createDirectories(this.temporaryDirectory.resolve("repository"));
+		Files.createDirectory(repository.resolve(".git"));
+		Files.writeString(repository.resolve("AGENTS.md"), "# Repository instructions");
+		Path application = Files.createDirectories(repository.resolve("application"));
+		Path other = Files.createDirectories(repository.resolve("other"));
+		FilesystemAgentsMdResolver resolver = resolver(repository);
+		resolver.setBoundary(application);
+
+		AgentsMdResolution resolution = resolver.resolve(other);
+
+		assertThat(resolution.resources()).extracting(AgentsMdResource::location)
+			.containsExactly("classpath:sample-agents.md");
+	}
+
+	@Test
+	void relativeBoundaryResolvesAgainstTheWorkingDirectoryWithoutGit() throws Exception {
+		Path workingDirectory = Files.createDirectories(this.temporaryDirectory.resolve("work"));
+		Files.writeString(workingDirectory.resolve("AGENTS.md"), "# Working directory instructions");
+		Path application = Files.createDirectories(workingDirectory.resolve("application"));
+		Files.writeString(application.resolve("AGENTS.md"), "# Application instructions");
+		FilesystemAgentsMdResolver resolver = resolver(workingDirectory);
+		resolver.setBoundary(Path.of("application"));
+
+		AgentsMdResolution resolution = resolver.resolve(application);
+
+		assertThat(resolution.resources()).extracting((resource) -> resource.document().content())
+			.containsExactly("# Application instructions");
+
+		resolver.setBoundary(null);
+
+		assertThat(resolver.resolve(application).resources()).hasSize(2);
+	}
+
 	private FilesystemAgentsMdResolver resolver(Path workingDirectory) {
 		return new FilesystemAgentsMdResolver(new AgentsMdReader(), new DefaultResourceLoader(),
 				"classpath:sample-agents.md", workingDirectory);

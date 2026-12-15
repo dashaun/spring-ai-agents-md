@@ -47,6 +47,8 @@ import org.springframework.util.unit.DataSize;
  * @param maxTotalSize Maximum UTF-8 byte size of the complete injected context, including
  * the precedence envelope and source headings.
  * @param cacheTtl TTL for cached resolution results; zero disables caching.
+ * @param boundary Directory where filesystem discovery stops instead of the repository
+ * root; relative paths resolve against the working directory.
  * @author DaShaun Carter
  */
 @ConfigurationProperties(AgentsMdProperties.CONFIG_PREFIX)
@@ -54,7 +56,8 @@ public record AgentsMdProperties(@DefaultValue("true") Boolean enabled, @Nullabl
 		@DefaultValue(AgentsMdProperties.DEFAULT_FALLBACK_LOCATION) String fallbackLocation,
 		@DefaultValue("true") Boolean injectIntoSystemPrompt, @DefaultValue("32") Integer maxDepth,
 		@DefaultValue("16") Integer maxDocuments, @DefaultValue("64KB") DataSize maxDocumentSize,
-		@DefaultValue("256KB") DataSize maxTotalSize, @DefaultValue("0s") Duration cacheTtl) {
+		@DefaultValue("256KB") DataSize maxTotalSize, @DefaultValue("0s") Duration cacheTtl,
+		@Nullable String boundary) {
 
 	/**
 	 * Configuration prefix for AGENTS.md properties.
@@ -116,6 +119,9 @@ public record AgentsMdProperties(@DefaultValue("true") Boolean enabled, @Nullabl
 		else if (cacheTtl.isNegative()) {
 			throw new IllegalArgumentException("cacheTtl must not be negative");
 		}
+		if (boundary != null && boundary.isBlank()) {
+			throw new IllegalArgumentException("boundary must not be blank");
+		}
 	}
 
 	/**
@@ -123,7 +129,7 @@ public record AgentsMdProperties(@DefaultValue("true") Boolean enabled, @Nullabl
 	 * @return the default properties
 	 */
 	public static AgentsMdProperties defaults() {
-		return new AgentsMdProperties(null, null, null, null, null, null, null, null, null);
+		return new AgentsMdProperties(null, null, null, null, null, null, null, null, null, null);
 	}
 
 	private static Integer positive(@Nullable Integer value, int defaultValue, String name) {

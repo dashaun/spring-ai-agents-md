@@ -80,6 +80,8 @@ public final class FilesystemAgentsMdResolver implements AgentsMdResolver {
 
 	private Duration cacheTtl = Duration.ZERO;
 
+	private @Nullable Path boundary;
+
 	public FilesystemAgentsMdResolver(AgentsMdReader reader, ResourceLoader resourceLoader, String fallbackLocation,
 			Path workingDirectory) {
 		this(reader, resourceLoader, null, fallbackLocation, workingDirectory, DEFAULT_MAX_DEPTH, DEFAULT_MAX_DOCUMENTS,
@@ -129,6 +131,20 @@ public final class FilesystemAgentsMdResolver implements AgentsMdResolver {
 		Assert.notNull(cacheTtl, "Cache TTL must not be null");
 		Assert.isTrue(!cacheTtl.isNegative(), "Cache TTL must not be negative");
 		this.cacheTtl = cacheTtl;
+	}
+
+	/**
+	 * Set the directory where filesystem discovery stops, in place of the nearest
+	 * directory containing {@code .git}. A relative path resolves against the working
+	 * directory. Targets outside the boundary receive no filesystem AGENTS.md, so the
+	 * fallback applies. Use it when an application lives inside a larger repository whose
+	 * higher-level AGENTS.md files are meant for other agents.
+	 * @param boundary the discovery boundary, or {@code null} to use the nearest
+	 * {@code .git} directory
+	 */
+	public void setBoundary(@Nullable Path boundary) {
+		this.boundary = (boundary != null) ? normalize(boundary) : null;
+		this.cache.clear();
 	}
 
 	@Override
@@ -225,7 +241,8 @@ public final class FilesystemAgentsMdResolver implements AgentsMdResolver {
 		}
 		Path boundary = discoveryBoundary(directory);
 		if (boundary == null) {
-			logger.debug("Target {} is outside the AGENTS.md discovery boundary {}", target, this.workingDirectory);
+			logger.debug("Target {} is outside the AGENTS.md discovery boundary {}", target,
+					(this.boundary != null) ? this.boundary : this.workingDirectory);
 			return FilesystemResult.empty();
 		}
 		if (!isWithinBoundary(directory, boundary)) {
@@ -330,6 +347,9 @@ public final class FilesystemAgentsMdResolver implements AgentsMdResolver {
 	}
 
 	private @Nullable Path discoveryBoundary(Path directory) {
+		if (this.boundary != null) {
+			return directory.startsWith(this.boundary) ? this.boundary : null;
+		}
 		for (Path current = directory; current != null; current = current.getParent()) {
 			if (Files.exists(current.resolve(".git"))) {
 				return current;

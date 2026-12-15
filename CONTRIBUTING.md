@@ -15,13 +15,52 @@ the organization-wide [Code of Conduct](https://github.com/spring-ai-community/.
 
 This project requires Java 17 or newer and uses the Maven Wrapper.
 
-```bash
-./mvnw clean compile
-./mvnw clean test
+### Project Structure
+
+```text
+spring-ai-agents-md/
+├── examples/
+│   ├── spring-ai-agents-md-example/          # Runnable Ollama web application
+│   ├── spring-ai-agents-md-coding-agent/     # Spring Shell repository steward
+│   └── spring-ai-agents-md-spring-ai-agent/  # Spring AI Agent graph with per-agent AGENTS.md
+├── spring-ai-autoconfigure-agents-md/  # Auto-configuration, public API, and tests
+├── spring-ai-starter-agents-md/        # Dependency-only starter for applications
+└── pom.xml                             # Parent and reactor build
 ```
 
-Before submitting a pull request, apply the project formatter and run the complete test
-suite:
+### Commands
+
+Run these from the repository root:
+
+| Task | Command |
+| :--- | :--- |
+| Compile | `./mvnw clean compile` |
+| Run all tests | `./mvnw clean test` |
+| Run document reader tests | `./mvnw -pl spring-ai-autoconfigure-agents-md test -Dtest=AgentsMdReaderTests` |
+| Apply formatting | `./mvnw spring-javaformat:apply` |
+| Analyze dependencies | `./mvnw dependency:analyze` |
+
+Spring Java Format and Checkstyle validation run during Maven's `validate` phase. JaCoCo
+runs during `verify` and requires at least 85% line coverage independently for the
+reader, advisor, and discovery packages.
+
+### Spring Boot and Spring AI Versions
+
+The build uses the lowest supported versions by default. Override them to test another
+supported combination, as the CI matrix does:
+
+| Property | Default | Override |
+| :--- | :--- | :--- |
+| `spring-boot.version` | `4.1.0` | `./mvnw clean test -Dspring-boot.version=4.2.0` |
+| `spring-ai.version` | `2.0.0` | `./mvnw clean test -Dspring-ai.version=2.1.0` |
+
+The Spring AI Agent example needs Spring AI 2.1 and Spring Boot 4.2, so it imports those
+versions under its own properties and is not affected by these overrides. CI runs only for
+pull requests that target `main`.
+
+### Before Submitting
+
+Apply the project formatter and run the complete test suite:
 
 ```bash
 ./mvnw spring-javaformat:apply

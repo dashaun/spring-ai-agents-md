@@ -366,7 +366,8 @@ Use the Maven Wrapper from the repository root:
 spring-ai-agents-md/
 ├── examples/
 │   ├── spring-ai-agents-md-example/          # Runnable Ollama web application
-│   └── spring-ai-agents-md-coding-agent/     # Spring Shell repository steward
+│   ├── spring-ai-agents-md-coding-agent/     # Spring Shell repository steward
+│   └── spring-ai-agents-md-spring-ai-agent/  # Spring AI Agent graph with per-agent AGENTS.md
 ├── spring-ai-autoconfigure-agents-md/  # Auto-configuration, public API, and tests
 ├── spring-ai-starter-agents-md/        # Dependency-only starter for applications
 └── pom.xml                             # Parent and reactor build
@@ -404,6 +405,15 @@ injected system message. A separate opt-in integration profile uses the pinned p
 [`dashaun/testcontainer-ollama-images`](https://github.com/dashaun/testcontainer-ollama-images).
 See the example README for launch commands, architecture requirements, and the real-model
 integration test.
+
+The [Spring AI Agent example](examples/spring-ai-agents-md-spring-ai-agent) runs the
+starter inside [Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent)
+0.8.0. A `GraphAgent` orchestrates two `ChatClientAgent` subagents, and a small target
+resolver reads a run attribute so each subagent receives the AGENTS.md files of its own
+workspace directory. A `ModelGraphAgent`, which bypasses `ChatClient` advisors, receives
+its workspace's AGENTS.md as agent instructions instead. Its tests cover synchronous and
+streaming runs and tool loops, and confirm that AGENTS.md content stays out of the agent
+conversation.
 
 ## Contributing
 

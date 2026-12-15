@@ -17,12 +17,15 @@
 package org.springframework.ai.autoconfigure.agents;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdAdvisorParams;
 import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdSystemAdvisor;
@@ -126,6 +129,7 @@ class AgentsMdAutoConfigurationTests {
 		assertThat(properties.maxDocumentSize()).isEqualTo(DataSize.ofKilobytes(64));
 		assertThat(properties.maxTotalSize()).isEqualTo(DataSize.ofKilobytes(256));
 		assertThat(properties.cacheTtl()).isEqualTo(Duration.ZERO);
+		assertThat(properties.boundary()).isNull();
 	}
 
 	@Test
@@ -144,16 +148,37 @@ class AgentsMdAutoConfigurationTests {
 	}
 
 	@Test
+	void bindsTheDiscoveryBoundaryIntoTheResolver(@TempDir Path temporaryDirectory) throws Exception {
+		Path repository = Files.createDirectories(temporaryDirectory.resolve("repository"));
+		Files.createDirectory(repository.resolve(".git"));
+		Files.writeString(repository.resolve("AGENTS.md"), "# Repository instructions");
+		Path application = Files.createDirectories(repository.resolve("application"));
+		Files.writeString(application.resolve("AGENTS.md"), "# Application instructions");
+
+		this.contextRunner.withPropertyValues("spring.ai.agents-md.boundary=" + application).run((context) -> {
+			assertThat(context.getBean(AgentsMdProperties.class).boundary()).isEqualTo(application.toString());
+			assertThat(context.getBean(AgentsMdResolver.class).resolve(application).resources())
+				.extracting((resource) -> resource.document().content())
+				.containsExactly("# Application instructions");
+		});
+	}
+
+	@Test
+	void rejectsBlankBoundaryDuringConfigurationBinding() {
+		this.contextRunner.withPropertyValues("spring.ai.agents-md.boundary= ")
+			.run((context) -> assertThat(context).hasFailed());
+	}
+
+	@Test
 	void propertiesRejectInvalidValuesWhenConstructedDirectly() {
 		assertThatIllegalArgumentException()
-			.isThrownBy(() -> new AgentsMdProperties(null, " ", null, null, null, null, null, null, null))
+			.isThrownBy(() -> new AgentsMdProperties(null, " ", null, null, null, null, null, null, null, null))
 			.withMessage("location must not be blank");
 		assertThatIllegalArgumentException()
-			.isThrownBy(() -> new AgentsMdProperties(null, null, null, null, null, 0, null, null, null))
+			.isThrownBy(() -> new AgentsMdProperties(null, null, null, null, null, 0, null, null, null, null))
 			.withMessage("maxDocuments must be greater than zero");
-		assertThatIllegalArgumentException()
-			.isThrownBy(
-					() -> new AgentsMdProperties(null, null, null, null, null, null, null, DataSize.ofBytes(0), null))
+		assertThatIllegalArgumentException().isThrownBy(
+				() -> new AgentsMdProperties(null, null, null, null, null, null, null, DataSize.ofBytes(0), null, null))
 			.withMessage("maxTotalSize must be between 1 byte and 2 GB");
 	}
 
@@ -192,8 +217,8 @@ class AgentsMdAutoConfigurationTests {
 			.readAllBytes(), StandardCharsets.UTF_8);
 
 		assertThat(configurationMetadata).contains("spring.ai.agents-md.max-depth",
-				"spring.ai.agents-md.max-total-size", "Maximum number of directories inspected",
-				"Maximum UTF-8 byte size of the complete injected context");
+				"spring.ai.agents-md.max-total-size", "spring.ai.agents-md.boundary",
+				"Maximum number of directories inspected", "Maximum UTF-8 byte size of the complete injected context");
 		assertThat(autoConfigurationMetadata).contains(AgentsMdAutoConfiguration.class.getName(), "ConditionalOnClass");
 	}
 

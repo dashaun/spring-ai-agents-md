@@ -69,6 +69,9 @@ public class AgentsMdAutoConfiguration {
 				properties.location(), properties.fallbackLocation(), workingDirectory(), properties.maxDepth(),
 				properties.maxDocuments(), properties.maxDocumentSize().toBytes(), properties.maxTotalSize().toBytes());
 		resolver.setCacheTtl(properties.cacheTtl());
+		if (properties.boundary() != null) {
+			resolver.setBoundary(Path.of(properties.boundary()));
+		}
 		return resolver;
 	}
 

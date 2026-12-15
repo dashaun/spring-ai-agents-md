@@ -130,6 +130,12 @@ Instructions in sibling directories do not apply, and discovery does not travers
 the repository boundary. When no repository boundary is present, discovery is confined
 to the configured working directory.
 
+Set `spring.ai.agents-md.boundary` to stop discovery at a directory of your choosing
+instead of the repository root. This helps when an application lives inside a larger
+repository whose higher-level `AGENTS.md` files are written for other agents, such as
+contributors' coding agents. Targets outside the configured boundary receive no
+filesystem documents and use the fallback.
+
 If no filesystem document applies, the starter uses `classpath:AGENTS.md` as a fallback.
 
 AGENTS.md accepts ordinary Markdown and does not require particular sections. For
@@ -267,6 +273,7 @@ not merge instructions from unrelated target paths into one request.
 | `spring.ai.agents-md.max-document-size` | `64KB` | Maximum UTF-8 byte size of one document. |
 | `spring.ai.agents-md.max-total-size` | `256KB` | Maximum UTF-8 byte size of the composed prompt context, including hierarchy headings. |
 | `spring.ai.agents-md.cache-ttl` | `0` | TTL for cached resolution results; `0` disables caching and keeps live reload. |
+| `spring.ai.agents-md.boundary` | unset | Directory where discovery stops, in place of the nearest `.git` directory. Relative paths resolve against the working directory. |
 
 If neither an applicable filesystem document nor the fallback resource exists, prompt
 augmentation is a no-op.

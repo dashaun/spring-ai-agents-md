@@ -8,7 +8,7 @@
 
 Give the agents you build with Spring AI the same project instructions your coding agents
 already follow. Teams write [`AGENTS.md`](https://agents.md) files so that coding agents
-such as Claude Code, Codex, and Goose know how to build, test, and change their projects.
+such as Goose, Claude Code, and Codex know how to build, test, and change their projects.
 This Spring Boot starter reads those files and adds them to every Spring AI `ChatClient`
 request, so the agents you write in Java follow the same rules. `AGENTS.md` is an open
 format stewarded by the [Agentic AI Foundation (AAIF)](https://aaif.io/) under the Linux
@@ -78,7 +78,8 @@ chatClient.prompt()
 | [Spring AI Agent example](examples/spring-ai-agents-md-spring-ai-agent) | A `GraphAgent` whose subagents each follow their own workspace's `AGENTS.md`, and a `ModelGraphAgent` that receives it as agent instructions |
 | [Ollama example](examples/spring-ai-agents-md-example) | A small web application with a `/chat` endpoint, Actuator metrics, and an opt-in test against a real model running in a Testcontainer |
 
-The story behind the project, from precedence rules to the repository steward, is in
+Each example has its own README with launch commands and test details. The story behind
+the project, from precedence rules to the repository steward, is in
 [Spring AI + AGENTS.md Repository Steward](https://dashaun.com/posts/spring-ai-meets-agents-md-repository-steward/).
 
 ## Specification Alignment
@@ -98,6 +99,7 @@ a small framework-owned context envelope that declares user and hierarchical pre
 The injected block is delimited by `<!-- spring-ai-agents-md:start -->` and
 `<!-- spring-ai-agents-md:end -->` HTML comments so the advisor can replace it reliably
 when the active target changes, even when other advisors append to the system message.
+
 ## Requirements
 
 | Technology | Supported version |
@@ -105,25 +107,15 @@ when the active target changes, even when other advisors append to the system me
 | Java | 17 or later |
 | Spring Boot | 4.1.x, 4.2.x |
 | Spring AI | 2.x |
-| Maven | Maven Wrapper included |
 
 Spring Boot 3.x is not a supported target for this project.
 
-### Version Compatibility
-
 The starter does not force a specific Spring Boot or Spring AI version onto your
-application. The published artifacts carry no pinned `dependencyManagement`, and the
-framework dependencies are declared `optional`, so the versions your application
-already manages win. The build itself uses the lowest supported versions by default and
-verifies the supported range on CI:
-
-| Property | Default | Override |
-| :--- | :--- | :--- |
-| `spring-boot.version` | `4.1.0` | `./mvnw clean test -Dspring-boot.version=4.2.0` |
-| `spring-ai.version` | `2.0.0` | `./mvnw clean test -Dspring-ai.version=2.1.0` |
-
-The continuous integration matrix builds and tests every supported combination of
-Spring Boot and Spring AI before a change is merged.
+application. Its published POM declares the lowest supported versions, Spring Boot 4.1.0
+and Spring AI 2.0.0, and the auto-configuration module marks its framework dependencies
+`optional`. The Spring Boot and Spring AI dependency management in your application
+overrides those versions, so the versions you already manage win. CI builds and tests
+every supported combination of Spring Boot and Spring AI before a change is merged.
 
 ## Getting Started
 
@@ -138,33 +130,34 @@ cd spring-ai-agents-md
 ./mvnw clean install
 ```
 
-### Add the Dependency
-
-```xml
-<dependency>
-    <groupId>org.springaicommunity</groupId>
-    <artifactId>spring-ai-starter-agents-md</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
-</dependency>
-```
-
-The starter brings in the focused `spring-ai-autoconfigure-agents-md` module and the
-Spring dependencies needed to activate it.
+Then add the starter dependency shown in [Quick Look](#quick-look). It brings in the
+focused `spring-ai-autoconfigure-agents-md` module and the Spring dependencies needed to
+activate it.
 
 ### Add AGENTS.md
 
 Place `AGENTS.md` at the repository root. No property is required. For nested projects,
-add another `AGENTS.md` in the subproject; applicable documents are supplied from
-broadest scope to closest scope, and the closest instructions take precedence when they
-conflict.
+add another `AGENTS.md` in the subproject. For a request that targets
+`service/src/main/java/Example.java`, the starter applies:
+
+```text
+repository/
+├── .git/
+├── AGENTS.md                  ← applied first (broadest scope)
+├── docs/
+│   └── AGENTS.md              ← not applied (sibling directory)
+└── service/
+    ├── AGENTS.md              ← applied last (closest scope, wins on conflict)
+    └── src/main/java/
+        └── Example.java       ← request target
+```
 
 This hierarchical behavior follows the accumulation, directory jurisdiction, and
 closest-scope precedence semantics described by the proposed
 [AGENTS.md v1.1 clarification](https://github.com/agentsmd/agents.md/issues/135). The
 clarification is currently a proposal rather than part of the adopted specification.
-Instructions in sibling directories do not apply, and discovery does not traverse above
-the repository boundary. When no repository boundary is present, discovery is confined
-to the configured working directory.
+Discovery does not traverse above the repository boundary. When no repository boundary is
+present, discovery is confined to the configured working directory.
 
 Set `spring.ai.agents-md.boundary` to stop discovery at a directory of your choosing
 instead of the repository root. This helps when an application lives inside a larger
@@ -196,71 +189,14 @@ example:
 - Sign every commit.
 ```
 
-### Build a ChatClient
+## Choosing the Target
 
-The starter automatically attaches `AgentsMdSystemAdvisor` to Spring AI's
-auto-configured `ChatClient.Builder`. Build the client normally; no advisor registration
-is required:
+Each advisor invocation resolves the documents for one target path. When the target is
+known before a request, pass it with `AgentsMdAdvisorParams.target(..)`, as in
+[Quick Look](#quick-look).
 
-```java
-@Configuration
-class AiConfiguration {
-
-    @Bean
-    ChatClient chatClient(ChatClient.Builder builder) {
-        return builder.build();
-    }
-
-}
-```
-
-To create the advisor programmatically instead of relying on auto-configuration, use the
-fluent builder or the single-document factory:
-
-```java
-AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.builder()
-    .resolver(resolver)
-    .targetPathResolver(targetPathResolver)
-    .observationRegistry(observationRegistry)
-    .order(AgentsMdSystemAdvisor.DEFAULT_ORDER) // optional
-    .build();
-
-AgentsMdSystemAdvisor single = AgentsMdSystemAdvisor.of(new AgentsMdDocument(markdown));
-```
-
-Application code can then use the normal Spring AI API:
-
-```java
-@Service
-class AssistantService {
-
-    private final ChatClient chatClient;
-
-    AssistantService(ChatClient chatClient) {
-        this.chatClient = chatClient;
-    }
-
-    String ask(String request) {
-        return this.chatClient.prompt()
-            .user(request)
-            .call()
-            .content();
-    }
-
-}
-```
-
-When the target is known before a request, provide it explicitly:
-
-```java
-chatClient.prompt()
-    .advisors(AgentsMdAdvisorParams.target(
-        Path.of("src/main/java/com/example/Example.java")))
-    .user(request)
-    .call();
-```
-
-Filesystem tools can propagate the path they accessed for subsequent resolution:
+Filesystem tools can propagate the path they accessed, so later rounds of the tool loop
+resolve the documents for that path:
 
 ```java
 @Tool
@@ -275,26 +211,81 @@ An explicit request target takes priority over a tool-propagated path. If neithe
 present, the starter resolves from the JVM working directory.
 
 Tool-propagated state belongs to the `ChatClient` built from that builder. The active
-path is shared mutable state across every request on that `ChatClient`; it is designed
-for sequential tool loops, not for concurrent or cross-thread requests. Applications
-issuing concurrent requests for different workspaces must pass an explicit target on each
-request instead of relying on mutable active-path state:
+path is shared mutable state across every request on that `ChatClient`, designed for
+sequential tool loops. Applications that issue concurrent requests for different
+workspaces must pass an explicit target on each request instead. When the active path is
+accessed from a different thread than the previous access, the starter logs a warning
+once so the misuse is visible; the warning does not change resolution behavior.
+
+For operations spanning unrelated subtrees, filesystem tools should propagate the path
+for each operation, or the caller should issue separate requests with an explicit target
+for each subtree. The starter does not merge instructions from unrelated target paths
+into one request.
+
+## Creating the Advisor Programmatically
+
+Automatic attachment applies to Spring AI's auto-configured `ChatClient.Builder`. Clients
+created directly with `ChatClient.builder(chatModel)` or `ChatClient.create(chatModel)`
+bypass Spring Boot builder customizers and observability. To add the advisor yourself,
+use the fluent builder or the single-document factory:
 
 ```java
-chatClient.prompt()
-    .advisors(AgentsMdAdvisorParams.target(Path.of("workspace-a/src/Example.java")))
-    .user(request)
-    .call();
+AgentsMdSystemAdvisor advisor = AgentsMdSystemAdvisor.builder()
+    .resolver(resolver)
+    .targetPathResolver(targetPathResolver)
+    .observationRegistry(observationRegistry)
+    .order(AgentsMdSystemAdvisor.DEFAULT_ORDER) // optional
+    .build();
+
+AgentsMdSystemAdvisor single = AgentsMdSystemAdvisor.of(new AgentsMdDocument(markdown));
 ```
 
-When the active path is accessed from a different thread than the previous access, the
-starter logs a warning once so the misuse is visible instead of silent. The warning is
-informational; it does not change resolution behavior.
+## Use with Spring AI Agent
 
-Each advisor invocation resolves one active target. For operations spanning unrelated
-subtrees, filesystem tools should propagate the path for each operation, or the caller
-should issue separate requests with an explicit target for each subtree. The starter does
-not merge instructions from unrelated target paths into one request.
+[Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent) builds
+agents, graphs, and subagents on top of Spring AI. Version 0.8.0 requires Spring AI 2.1
+and Spring Boot 4.2.
+
+A `ChatClientAgent` sends every model round through the `ChatClient` advisor chain,
+including streaming runs and tool loops, so a client built from the auto-configured
+`ChatClient.Builder` already applies `AGENTS.md`. To give each subagent its own workspace,
+set a run attribute on the agent and register an `AgentsMdTargetPathResolver` that reads
+it from the `ExecutionContext` Spring AI Agent places in the advisor context:
+
+```java
+static final AttributeKey<Path> WORKSPACE = AttributeKey.of("agentsMdWorkspace", Path.class);
+
+@Bean
+AgentsMdTargetPathResolver agentsMdTargetPathResolver() {
+    AgentsMdTargetPathResolver fallback =
+        new DefaultAgentsMdTargetPathResolver(Path.of(System.getProperty("user.dir")));
+    return (request) -> {
+        ExecutionContext context = ExecutionContext.from(request.context());
+        Path workspace = (context != null) ? context.getAttribute(WORKSPACE) : null;
+        return (workspace != null) ? workspace : fallback.resolve(request);
+    };
+}
+
+Agent<String, String> implementer = ChatClientAgent.builder(chatClientBuilder.clone().build())
+    .attribute(WORKSPACE, (context) -> Path.of("workspaces/service"))
+    .build();
+```
+
+A `ModelGraphAgent` calls its `ChatModel` without a `ChatClient`, so the advisor does not
+apply. Pass the resolved documents as the agent's instructions instead. They are fixed
+when the agent is built, so edits to the files apply after a restart, and
+`instructions(..)` rejects empty text, so skip it when no document applies:
+
+```java
+String instructions = agentsMdResolver.resolve(Path.of("workspaces/review"))
+    .toSystemPromptContext();
+Agent<String, String> reviewer = ModelGraphAgent.builder(ToolCallLoop.create(), chatModel)
+    .instructions(instructions)
+    .build();
+```
+
+The [Spring AI Agent example](examples/spring-ai-agents-md-spring-ai-agent) shows both
+approaches with tests, including a resolver that also honors an explicit request target.
 
 ## Configuration
 
@@ -336,10 +327,6 @@ duration (for example `5s`) to cache each resolved target for that period. Cachi
 live-reload immediacy for reduced filesystem I/O: changes to `AGENTS.md` files are picked
 up only after the TTL expires. The cache is bounded and thread-safe; a zero TTL (the
 default) disables it entirely.
-
-Automatic attachment applies to Spring AI's auto-configured `ChatClient.Builder`.
-Clients created directly with `ChatClient.builder(chatModel)` or
-`ChatClient.create(chatModel)` bypass Spring Boot builder customizers and observability.
 
 ## Logging and Observability
 
@@ -392,102 +379,28 @@ augmentation step; it does not wrap the downstream model call or duplicate Sprin
 model observations. No document contents or resource paths are added as observation
 tags. If no registry is configured, instrumentation uses Micrometer's no-op registry.
 
-## Building and Testing
+## API at a Glance
 
-### Project Structure
+For applications that use the library directly instead of through auto-configuration:
 
-```text
-spring-ai-agents-md/
-├── examples/
-│   ├── spring-ai-agents-md-example/          # Runnable Ollama web application
-│   ├── spring-ai-agents-md-coding-agent/     # Spring Shell repository steward
-│   └── spring-ai-agents-md-spring-ai-agent/  # Spring AI Agent graph with per-agent AGENTS.md
-├── spring-ai-autoconfigure-agents-md/  # Auto-configuration, public API, and tests
-├── spring-ai-starter-agents-md/        # Dependency-only starter for applications
-└── pom.xml                             # Parent and reactor build
-```
-
-Use the Maven Wrapper from the repository root:
-
-| Task | Command |
+| Type | Purpose |
 | :--- | :--- |
-| Compile | `./mvnw clean compile` |
-| Run all tests | `./mvnw clean test` |
-| Run document reader tests | `./mvnw -pl spring-ai-autoconfigure-agents-md test -Dtest=AgentsMdReaderTests` |
-| Apply formatting | `./mvnw spring-javaformat:apply` |
-| Analyze dependencies | `./mvnw dependency:analyze` |
+| `AgentsMdReader` | Reads an `AGENTS.md` from a `String`, `InputStream`, or Spring `Resource` as UTF-8, preserving headings, prose, lists, tables, code blocks, whitespace, and line endings |
+| `AgentsMdDocument` | Immutable record holding the complete document |
+| `AgentsMdResolver` | Resolves the applicable documents for a target path; `FilesystemAgentsMdResolver` is the auto-configured implementation |
+| `AgentsMdTargetPathResolver` | Decides the target path for a `ChatClient` request |
+| `AgentsMdSystemAdvisor` | Adds the resolved documents to the system message, built with `builder()` or `of(..)` |
+| `AgentsMdAdvisorParams` | Request parameters for an explicit target and tool-propagated paths |
 
-Spring Java Format validation runs during Maven's `validate` phase.
-JaCoCo runs during `verify` and requires at least 85% line coverage independently for the
-reader, advisor, and discovery packages.
-
-## Example Applications
-
-The [repository steward](examples/spring-ai-agents-md-coding-agent) is the Phase 2
-foundation for an AGENTS.md-aware coding agent built with Spring AI and Spring Shell
-4.0.3. It explicitly includes Spring Shell's JLine module for the richer interactive
-experience. Bounded filesystem tools let the agent inspect a repository and create
-reviewable change proposals; only explicit shell commands can apply or discard them.
-
-The [Ollama example](examples/spring-ai-agents-md-example) is a real Spring Boot
-application that depends on the starter through its public API. It demonstrates advisor
-registration, a `/chat` endpoint, Actuator metrics, and zero-configuration filesystem
-discovery of its project-level `AGENTS.md`.
-
-Its normal test replaces the model with a mock. Pull-request CI uses a pinned WireMock
-Testcontainer to validate the real Ollama HTTP request deterministically, including the
-injected system message. A separate opt-in integration profile uses the pinned pre-warmed
-`ghcr.io/dashaun/testcontainer-ollama-smollm2-135m:0.33.2` image from
-[`dashaun/testcontainer-ollama-images`](https://github.com/dashaun/testcontainer-ollama-images).
-See the example README for launch commands, architecture requirements, and the real-model
-integration test.
-
-The [Spring AI Agent example](examples/spring-ai-agents-md-spring-ai-agent) runs the
-starter inside [Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent)
-0.8.0. A `GraphAgent` orchestrates two `ChatClientAgent` subagents, and a small target
-resolver reads a run attribute so each subagent receives the AGENTS.md files of its own
-workspace directory. A `ModelGraphAgent`, which bypasses `ChatClient` advisors, receives
-its workspace's AGENTS.md as agent instructions instead. Its tests cover synchronous and
-streaming runs and tool loops, and confirm that AGENTS.md content stays out of the agent
-conversation.
-
-## Design Notes
-
-Implementation details for contributors and for applications that use the API directly:
-
-- Resolve filesystem `AGENTS.md` documents relative to a request target path.
-- Walk toward the repository root and order applicable documents broadest-to-closest.
-- Fall back to a classpath document when no filesystem document applies.
-- Stop discovery at a configured boundary instead of the repository root.
-- Allow Spring AI filesystem tools to propagate their active path through `ToolContext`.
-- Read an `AGENTS.md` from a `String`, `InputStream`, or Spring `Resource` as UTF-8.
-- Preserve headings, prose, lists, tables, code blocks, whitespace, and line endings.
-- Represent the complete document with an immutable Java 17 record.
-- Provide an `AgentsMdSystemAdvisor` for Spring AI 2.x synchronous and streaming
-  `ChatClient` calls.
-- Build advisors with a fluent builder or a single-document factory.
-- Automatically attach the advisor to Spring AI's auto-configured `ChatClient.Builder`.
-- Auto-configure the reader, document, advisor, builder customizer, and configuration
-  properties.
-- Optionally cache resolved documents with a configurable TTL.
-- Use JSpecify nullness annotations with non-null defaults across the public API.
-- Use Jackson 3 through Spring Boot 4 dependency management.
+The public API uses JSpecify nullness annotations with non-null defaults, and Jackson 3
+through Spring Boot 4 dependency management.
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull
-request and follow the Spring AI Community
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers the project
+structure, build commands, formatting and coverage rules, and how to submit a pull
+request. Follow the Spring AI Community
 [Code of Conduct](https://github.com/spring-ai-community/.github/blob/main/CODE_OF_CONDUCT.md).
-
-Before submitting changes:
-
-```shell
-./mvnw spring-javaformat:apply
-./mvnw clean test
-```
-
-All commits must be signed. The `main` branch requires pull requests, a passing build,
-and linear history.
 
 ## Security
 
@@ -504,6 +417,7 @@ Spring AI AGENTS.md is available under the [Apache License 2.0](LICENSE).
 - [Agentic AI Foundation](https://aaif.io/)
 - [Spring AI documentation](https://docs.spring.io/spring-ai/reference/)
 - [Spring Boot documentation](https://docs.spring.io/spring-boot/)
+- [Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent)
 - [Spring AI Community](https://github.com/spring-ai-community)
 - [Spring AI + AGENTS.md Repository Steward](https://dashaun.com/posts/spring-ai-meets-agents-md-repository-steward/)
 - [Issue tracker](https://github.com/dashaun/spring-ai-agents-md/issues)

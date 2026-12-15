@@ -6,24 +6,80 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.x%20%7C%204.2.x-6DB33F.svg)](https://docs.spring.io/spring-boot/)
 [![Spring AI](https://img.shields.io/badge/Spring%20AI-2.x-6DB33F.svg)](https://docs.spring.io/spring-ai/reference/)
 
-Spring Boot auto-configuration for bringing instructions from
-[`AGENTS.md`](https://agents.md) into Spring AI `ChatClient` requests.
+Give the agents you build with Spring AI the same project instructions your coding agents
+already follow. Teams write [`AGENTS.md`](https://agents.md) files so that coding agents
+such as Claude Code, Codex, and Goose know how to build, test, and change their projects.
+This Spring Boot starter reads those files and adds them to every Spring AI `ChatClient`
+request, so the agents you write in Java follow the same rules. `AGENTS.md` is an open
+format stewarded by the [Agentic AI Foundation (AAIF)](https://aaif.io/) under the Linux
+Foundation.
 
-`AGENTS.md` is a simple, open format for guiding coding agents. It is stewarded by the
-[Agentic AI Foundation (AAIF)](https://aaif.io/) under the Linux Foundation.
+## Quick Look
+
+Add the starter:
+
+```xml
+<dependency>
+    <groupId>org.springaicommunity</groupId>
+    <artifactId>spring-ai-starter-agents-md</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+</dependency>
+```
+
+Build your `ChatClient` as usual. The starter attaches its advisor to Spring AI's
+auto-configured builder, so there is nothing to register:
+
+```java
+@Bean
+ChatClient chatClient(ChatClient.Builder builder) {
+    return builder.build();
+}
+```
+
+Each request now carries the applicable `AGENTS.md` files in its system message, composed
+from the broadest directory down to the one closest to the request's target:
+
+```java
+chatClient.prompt()
+    .advisors(AgentsMdAdvisorParams.target(Path.of("service/src/main/java/Example.java")))
+    .user("Add a health endpoint")
+    .call()
+    .content();
+```
 
 > [!IMPORTANT]
-> This project is under active development and has not published a release to Maven
-> Central. Its APIs may change before the first stable release.
+> This project has not published a release to Maven Central yet. Build the snapshot
+> locally as described in [Getting Started](#getting-started). APIs may change before the
+> first stable release.
 
-## Overview
+## What You Get
 
-An `AGENTS.md` file gives an agent a predictable place to find repository-specific
-context and instructions. This project resolves applicable documents relative to the
-request's target file, preserves their Markdown without imposing a schema, and adds them
-to the chat request's system message through a Spring AI advisor.
+- **Hierarchy that follows the format.** Nested `AGENTS.md` files compose from broadest to
+  closest, the closest instructions win when they conflict, and sibling directories never
+  apply.
+- **Any model, any call style.** It works with every Spring AI model provider, for
+  synchronous and streaming calls, and on every round of a tool loop.
+- **Spring AI Agent support.** Each subagent of a
+  [Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent) graph
+  can follow the `AGENTS.md` files of its own workspace.
+- **Live reload.** Edits to `AGENTS.md` apply to the next request, with optional caching
+  for high-throughput applications.
+- **Safety limits.** Depth, document-count, and size limits keep oversized files out of
+  the prompt.
+- **Observability that keeps content private.** Micrometer observations and metrics
+  record what was applied, and document contents never reach logs, tags, or exceptions.
+- **No schema.** Documents stay ordinary Markdown and pass through unchanged.
 
-The integration is model-provider neutral and uses Spring AI's `ChatClient` advisor API.
+## See It Working
+
+| Example | What it shows |
+| :--- | :--- |
+| [Repository steward](examples/spring-ai-agents-md-coding-agent) | An AGENTS.md-aware coding agent built with Spring AI and Spring Shell that proposes changes for you to review before anything is applied |
+| [Spring AI Agent example](examples/spring-ai-agents-md-spring-ai-agent) | A `GraphAgent` whose subagents each follow their own workspace's `AGENTS.md`, and a `ModelGraphAgent` that receives it as agent instructions |
+| [Ollama example](examples/spring-ai-agents-md-example) | A small web application with a `/chat` endpoint, Actuator metrics, and an opt-in test against a real model running in a Testcontainer |
+
+The story behind the project, from precedence rules to the repository steward, is in
+[Spring AI + AGENTS.md Repository Steward](https://dashaun.com/posts/spring-ai-meets-agents-md-repository-steward/).
 
 ## Specification Alignment
 
@@ -42,26 +98,6 @@ a small framework-owned context envelope that declares user and hierarchical pre
 The injected block is delimited by `<!-- spring-ai-agents-md:start -->` and
 `<!-- spring-ai-agents-md:end -->` HTML comments so the advisor can replace it reliably
 when the active target changes, even when other advisors append to the system message.
-
-## Current Functionality
-
-- Resolve filesystem `AGENTS.md` documents relative to a request target path.
-- Walk toward the repository root and order applicable documents broadest-to-closest.
-- Fall back to a classpath document when no filesystem document applies.
-- Allow Spring AI filesystem tools to propagate their active path through `ToolContext`.
-- Read an `AGENTS.md` from a `String`, `InputStream`, or Spring `Resource` as UTF-8.
-- Preserve headings, prose, lists, tables, code blocks, whitespace, and line endings.
-- Represent the complete document with an immutable Java 17 record.
-- Provide an `AgentsMdSystemAdvisor` for Spring AI 2.x synchronous and streaming
-  `ChatClient` calls.
-- Build advisors with a fluent builder or a single-document factory.
-- Automatically attach the advisor to Spring AI's auto-configured `ChatClient.Builder`.
-- Auto-configure the reader, document, advisor, builder customizer, and configuration
-  properties.
-- Optionally cache resolved documents with a configurable TTL.
-- Use JSpecify nullness annotations with non-null defaults across the public API.
-- Use Jackson 3 through Spring Boot 4 dependency management.
-
 ## Requirements
 
 | Technology | Supported version |
@@ -358,8 +394,6 @@ tags. If no registry is configured, instrumentation uses Micrometer's no-op regi
 
 ## Building and Testing
 
-Use the Maven Wrapper from the repository root:
-
 ### Project Structure
 
 ```text
@@ -372,6 +406,8 @@ spring-ai-agents-md/
 ├── spring-ai-starter-agents-md/        # Dependency-only starter for applications
 └── pom.xml                             # Parent and reactor build
 ```
+
+Use the Maven Wrapper from the repository root:
 
 | Task | Command |
 | :--- | :--- |
@@ -415,6 +451,28 @@ its workspace's AGENTS.md as agent instructions instead. Its tests cover synchro
 streaming runs and tool loops, and confirm that AGENTS.md content stays out of the agent
 conversation.
 
+## Design Notes
+
+Implementation details for contributors and for applications that use the API directly:
+
+- Resolve filesystem `AGENTS.md` documents relative to a request target path.
+- Walk toward the repository root and order applicable documents broadest-to-closest.
+- Fall back to a classpath document when no filesystem document applies.
+- Stop discovery at a configured boundary instead of the repository root.
+- Allow Spring AI filesystem tools to propagate their active path through `ToolContext`.
+- Read an `AGENTS.md` from a `String`, `InputStream`, or Spring `Resource` as UTF-8.
+- Preserve headings, prose, lists, tables, code blocks, whitespace, and line endings.
+- Represent the complete document with an immutable Java 17 record.
+- Provide an `AgentsMdSystemAdvisor` for Spring AI 2.x synchronous and streaming
+  `ChatClient` calls.
+- Build advisors with a fluent builder or a single-document factory.
+- Automatically attach the advisor to Spring AI's auto-configured `ChatClient.Builder`.
+- Auto-configure the reader, document, advisor, builder customizer, and configuration
+  properties.
+- Optionally cache resolved documents with a configurable TTL.
+- Use JSpecify nullness annotations with non-null defaults across the public API.
+- Use Jackson 3 through Spring Boot 4 dependency management.
+
 ## Contributing
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull
@@ -447,4 +505,5 @@ Spring AI AGENTS.md is available under the [Apache License 2.0](LICENSE).
 - [Spring AI documentation](https://docs.spring.io/spring-ai/reference/)
 - [Spring Boot documentation](https://docs.spring.io/spring-boot/)
 - [Spring AI Community](https://github.com/spring-ai-community)
+- [Spring AI + AGENTS.md Repository Steward](https://dashaun.com/posts/spring-ai-meets-agents-md-repository-steward/)
 - [Issue tracker](https://github.com/dashaun/spring-ai-agents-md/issues)

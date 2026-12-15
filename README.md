@@ -85,6 +85,12 @@ chatClient.prompt()
 | [Spring AI Agent example](examples/spring-ai-agents-md-spring-ai-agent) | A `GraphAgent` whose subagents each follow their own workspace's `AGENTS.md`, and a `ModelGraphAgent` that receives it as agent instructions |
 | [Ollama example](examples/spring-ai-agents-md-example) | A small web application with a `/chat` endpoint, Actuator metrics, and an opt-in test against a real model running in a Testcontainer |
 
+[![Repository steward demo](https://img.youtube.com/vi/bIlYmp_iiBM/maxresdefault.jpg)](https://youtu.be/bIlYmp_iiBM)
+
+In the [repository steward demo](https://youtu.be/bIlYmp_iiBM), which runs under a minute,
+the steward discovers the `AGENTS.md` files that apply to a nested Java file, proposes a
+patch, and applies it only after you approve it.
+
 Each example has its own README with launch commands and test details. The story behind
 the project, from precedence rules to the repository steward, is in
 [Spring AI + AGENTS.md Repository Steward](https://dashaun.com/posts/spring-ai-meets-agents-md-repository-steward/).

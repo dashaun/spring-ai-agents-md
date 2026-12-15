@@ -16,9 +16,16 @@ Foundation.
 
 ## Quick Look
 
-Add the starter:
+Add the repository and the starter:
 
 ```xml
+<repositories>
+    <repository>
+        <id>spring-ai-agents-md</id>
+        <url>https://us-central1-maven.pkg.dev/dashaun-dev/maven-public</url>
+    </repository>
+</repositories>
+
 <dependency>
     <groupId>org.springaicommunity</groupId>
     <artifactId>spring-ai-starter-agents-md</artifactId>
@@ -48,8 +55,8 @@ chatClient.prompt()
 ```
 
 > [!IMPORTANT]
-> This project has not published a release to Maven Central yet. Build the snapshot
-> locally as described in [Getting Started](#getting-started). APIs may change before the
+> Releases are published to a public Google Cloud Artifact Registry repository that needs
+> no credentials, until the project publishes to Maven Central. APIs may change before the
 > first stable release.
 
 ## What You Get
@@ -119,20 +126,22 @@ every supported combination of Spring Boot and Spring AI before a change is merg
 
 ## Getting Started
 
-### Build the Snapshot Locally
+### Add the Dependency
 
-Until artifacts are published, clone and install the snapshot with the included Maven
-Wrapper:
+Add the repository and the starter dependency shown in [Quick Look](#quick-look). The
+starter brings in the focused `spring-ai-autoconfigure-agents-md` module and the Spring
+dependencies needed to activate it. Gradle users add the same repository URL with
+`maven { url = uri("https://us-central1-maven.pkg.dev/dashaun-dev/maven-public") }` and
+depend on `org.springaicommunity:spring-ai-starter-agents-md:0.1.0`.
+
+To try unreleased changes, build the snapshot from `main` with the included Maven Wrapper
+and depend on the version in its `pom.xml`:
 
 ```shell
 git clone https://github.com/dashaun/spring-ai-agents-md.git
 cd spring-ai-agents-md
 ./mvnw clean install
 ```
-
-Then add the starter dependency shown in [Quick Look](#quick-look). It brings in the
-focused `spring-ai-autoconfigure-agents-md` module and the Spring dependencies needed to
-activate it.
 
 ### Add AGENTS.md
 

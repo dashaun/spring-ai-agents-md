@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -67,7 +67,7 @@ class RepositoryStewardCommands {
 		created.removeAll(before);
 		if (!created.isEmpty()) {
 			return created.stream()
-				.map(id -> "Created " + id + ". No file was changed. Review it with `show-change " + id
+				.map((id) -> "Created " + id + ". No file was changed. Review it with `show-change " + id
 						+ "` and approve it with `apply-change " + id + "`.")
 				.collect(Collectors.joining(System.lineSeparator()));
 		}
@@ -92,7 +92,7 @@ class RepositoryStewardCommands {
 		}
 		return resolution.resources()
 			.stream()
-			.map(resource -> resource.location().toString())
+			.map((resource) -> resource.location().toString())
 			.collect(Collectors.joining(System.lineSeparator(), "Applicable AGENTS.md files (broadest first):\n", ""));
 	}
 

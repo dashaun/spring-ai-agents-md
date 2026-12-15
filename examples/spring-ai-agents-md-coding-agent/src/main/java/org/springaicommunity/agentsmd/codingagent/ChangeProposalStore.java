@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -175,8 +175,8 @@ final class ChangeProposalStore {
 		int afterHunkEnd = Math.min(afterLines.size(), afterChangeEnd + context);
 		int beforeCount = beforeHunkEnd - hunkStart;
 		int afterCount = afterHunkEnd - hunkStart;
-		int beforeStart = beforeCount == 0 ? 0 : hunkStart + 1;
-		int afterStart = afterCount == 0 ? 0 : hunkStart + 1;
+		int beforeStart = (beforeCount == 0) ? 0 : hunkStart + 1;
+		int afterStart = (afterCount == 0) ? 0 : hunkStart + 1;
 
 		StringBuilder result = new StringBuilder("@@ -").append(beforeStart)
 			.append(',')

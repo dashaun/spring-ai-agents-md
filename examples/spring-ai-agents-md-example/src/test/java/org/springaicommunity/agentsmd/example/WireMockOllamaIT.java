@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +18,7 @@ package org.springaicommunity.agentsmd.example;
 
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
@@ -30,7 +31,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.testcontainers.containers.wait.strategy.Wait.forHttp;
 
 @SpringBootTest
 /**
@@ -47,7 +47,7 @@ class WireMockOllamaIT {
 			DockerImageName.parse("wiremock/wiremock:3.13.1"))
 		.withCopyFileToContainer(MountableFile.forClasspathResource("wiremock"), "/home/wiremock/mappings")
 		.withExposedPorts(WIREMOCK_PORT)
-		.waitingFor(forHttp("/__admin/health").forPort(WIREMOCK_PORT).forStatusCode(200));
+		.waitingFor(Wait.forHttp("/__admin/health").forPort(WIREMOCK_PORT).forStatusCode(200));
 
 	@Autowired
 	private ChatClient chatClient;

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,13 +19,13 @@ package org.springframework.ai.autoconfigure.agents;
 import java.nio.file.Path;
 import java.util.Map;
 
-import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 
 import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdActivePath;
 import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdAdvisorParams;
-import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdTargetPathResolver;
 import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdSystemAdvisor;
+import org.springframework.ai.autoconfigure.agents.advisor.AgentsMdTargetPathResolver;
 import org.springframework.ai.autoconfigure.agents.advisor.DefaultAgentsMdTargetPathResolver;
 import org.springframework.ai.autoconfigure.agents.config.AgentsMdProperties;
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolver;
@@ -39,8 +39,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ResourceLoader;
 
 /**
@@ -99,10 +99,10 @@ public class AgentsMdAutoConfiguration {
 	@ConditionalOnProperty(prefix = "spring.ai.agents-md", name = "inject-into-system-prompt", havingValue = "true",
 			matchIfMissing = true)
 	ChatClientBuilderCustomizer agentsMdChatClientBuilderCustomizer(AgentsMdSystemAdvisor advisor) {
-		return builder -> {
+		return (builder) -> {
 			AgentsMdActivePath activePath = new AgentsMdActivePath();
 			builder
-				.defaultAdvisors(spec -> spec.advisors(advisor).param(AgentsMdAdvisorParams.ACTIVE_PATH, activePath));
+				.defaultAdvisors((spec) -> spec.advisors(advisor).param(AgentsMdAdvisorParams.ACTIVE_PATH, activePath));
 			builder.defaultToolContext(Map.of(AgentsMdAdvisorParams.ACTIVE_PATH, activePath));
 		};
 	}

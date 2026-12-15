@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -42,11 +42,11 @@ public final class AgentsMdAdvisorParams {
 	/**
 	 * Configure an explicit target path for one request.
 	 * @param target target file or directory
-	 * @return Advisor configuration consumer
+	 * @return advisor configuration consumer
 	 */
 	public static Consumer<ChatClient.AdvisorSpec> target(Path target) {
 		Assert.notNull(target, "Target must not be null");
-		return spec -> spec.param(TARGET_PATH, target);
+		return (spec) -> spec.param(TARGET_PATH, target);
 	}
 
 	/**

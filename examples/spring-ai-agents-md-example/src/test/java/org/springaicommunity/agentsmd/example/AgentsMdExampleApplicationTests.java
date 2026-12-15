@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -35,8 +35,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -58,8 +58,8 @@ class AgentsMdExampleApplicationTests {
 
 	@Test
 	void addsAgentsMdToSystemPromptAndPublishesAdvisorMetric() throws Exception {
-		when(this.chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
-		when(this.chatModel.call(any(Prompt.class))).thenReturn(
+		given(this.chatModel.getOptions()).willReturn(ChatOptions.builder().build());
+		given(this.chatModel.call(any(Prompt.class))).willReturn(
 				new ChatResponse(List.of(new Generation(new AssistantMessage("AGENTS.md active: mocked response")))));
 
 		this.mockMvc

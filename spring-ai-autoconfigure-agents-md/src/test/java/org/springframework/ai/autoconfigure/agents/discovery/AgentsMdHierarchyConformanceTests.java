@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -96,7 +96,7 @@ class AgentsMdHierarchyConformanceTests {
 		AgentsMdResolution resolution = resolver(repository).resolve(linkedDirectory.resolve("Example.java"));
 
 		assertThat(resolution.resources()).singleElement()
-			.satisfies(resource -> assertThat(resource.location()).isEqualTo("classpath:sample-agents.md"));
+			.satisfies((resource) -> assertThat(resource.location()).isEqualTo("classpath:sample-agents.md"));
 		assertThat(resolution.toSystemPromptContext()).doesNotContain("Repository instructions");
 	}
 

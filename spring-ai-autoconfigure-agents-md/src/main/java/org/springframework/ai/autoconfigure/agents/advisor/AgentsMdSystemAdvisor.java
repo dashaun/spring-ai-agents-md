@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,23 +16,23 @@
 
 package org.springframework.ai.autoconfigure.agents.advisor;
 
-import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 
-import io.micrometer.observation.Observation;
-import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
-
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import org.jspecify.annotations.Nullable;
+import reactor.core.publisher.Flux;
 
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolution;
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolutionOutcome;
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResolver;
 import org.springframework.ai.autoconfigure.agents.discovery.AgentsMdResource;
-import org.springframework.ai.autoconfigure.agents.observation.AgentsMdObservations;
 import org.springframework.ai.autoconfigure.agents.observation.AgentsMdLimitReachedEvent;
+import org.springframework.ai.autoconfigure.agents.observation.AgentsMdObservations;
 import org.springframework.ai.autoconfigure.agents.parser.AgentsMdDocument;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -43,10 +43,9 @@ import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.util.Assert;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.Ordered;
-import reactor.core.publisher.Flux;
+import org.springframework.util.Assert;
 
 /**
  * Adds parsed AGENTS.md instructions to a Spring AI system message.
@@ -162,7 +161,7 @@ public final class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 		this.resolver = builder.resolver;
 		this.targetPathResolver = builder.targetPathResolver;
 		this.observationRegistry = builder.observationRegistry;
-		this.contextSize = builder.meterRegistry == null ? null
+		this.contextSize = (builder.meterRegistry == null) ? null
 				: DistributionSummary.builder(AgentsMdObservations.CONTEXT_SIZE)
 					.description("Size of AGENTS.md context added to the system prompt")
 					.baseUnit("characters")
@@ -204,7 +203,8 @@ public final class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 	}
 
 	private static AgentsMdResolver documentResolver(AgentsMdDocument document) {
-		return target -> new AgentsMdResolution(target, List.of(new AgentsMdResource("provided AGENTS.md", document)));
+		return (target) -> new AgentsMdResolution(target,
+				List.of(new AgentsMdResource("provided AGENTS.md", document)));
 	}
 
 	private static AgentsMdTargetPathResolver defaultTargetPathResolver() {
@@ -236,7 +236,7 @@ public final class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 	}
 
 	private ChatClientRequest augment(ChatClientRequest request, String context) {
-		Prompt prompt = request.prompt().augmentSystemMessage(systemMessage -> replace(systemMessage, context));
+		Prompt prompt = request.prompt().augmentSystemMessage((systemMessage) -> replace(systemMessage, context));
 		return request.mutate().prompt(prompt).build();
 	}
 
@@ -272,11 +272,11 @@ public final class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 		if (count == 0) {
 			return AgentsMdObservations.DOCUMENT_COUNT_ZERO;
 		}
-		return count == 1 ? AgentsMdObservations.DOCUMENT_COUNT_ONE : AgentsMdObservations.DOCUMENT_COUNT_MULTIPLE;
+		return (count == 1) ? AgentsMdObservations.DOCUMENT_COUNT_ONE : AgentsMdObservations.DOCUMENT_COUNT_MULTIPLE;
 	}
 
 	private SystemMessage replace(SystemMessage systemMessage, String context) {
-		String existing = systemMessage.getText() == null ? "" : systemMessage.getText();
+		String existing = (systemMessage.getText() == null) ? "" : systemMessage.getText();
 		int start = existing.indexOf(CONTEXT_START);
 		int end = existing.indexOf(CONTEXT_END);
 		if (start >= 0 && end > start) {

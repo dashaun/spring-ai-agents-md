@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,11 +21,18 @@ import java.nio.file.Path;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.unit.DataSize;
 
-@ConfigurationProperties("steward")
 /**
  * Configuration properties for the repository steward.
+ *
+ * @param workspace root directory the steward may read and propose changes in
+ * @param maxFileSize maximum size of a file the steward reads
+ * @param maxReadLines maximum number of lines returned by one read
+ * @param maxListEntries maximum number of entries returned by one listing
+ * @param maxSearchMatches maximum number of matches returned by one search
+ * @param maxSearchDepth maximum directory depth searched
  * @author DaShaun Carter
  */
+@ConfigurationProperties("steward")
 record RepositoryStewardProperties(Path workspace, DataSize maxFileSize, int maxReadLines, int maxListEntries,
 		int maxSearchMatches, int maxSearchDepth) {
 

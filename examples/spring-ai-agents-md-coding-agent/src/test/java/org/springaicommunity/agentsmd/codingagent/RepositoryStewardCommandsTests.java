@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,8 +33,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @SpringBootTest(args = "help", properties = "spring.shell.interactive.enabled=false")
 /**
@@ -54,9 +54,9 @@ class RepositoryStewardCommandsTests {
 
 	@Test
 	void asksAnAgentsMdAwareChatClient() {
-		when(this.chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
-		when(this.chatModel.call(any(Prompt.class)))
-			.thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Ready to steward.")))));
+		given(this.chatModel.getOptions()).willReturn(ChatOptions.builder().build());
+		given(this.chatModel.call(any(Prompt.class)))
+			.willReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Ready to steward.")))));
 
 		assertThat(this.commands.steward("What instructions apply?")).isEqualTo("Ready to steward.");
 
@@ -64,15 +64,15 @@ class RepositoryStewardCommandsTests {
 		verify(this.chatModel).call(prompt.capture());
 		assertThat(prompt.getValue().getSystemMessage().getText()).contains("You are a repository steward.")
 			.contains("File changes are proposals until the user explicitly runs `apply-change`");
-		assertThat(this.toolCallbacks.getToolCallbacks()).extracting(callback -> callback.getToolDefinition().name())
+		assertThat(this.toolCallbacks.getToolCallbacks()).extracting((callback) -> callback.getToolDefinition().name())
 			.containsExactlyInAnyOrder("listFiles", "readFile", "searchFiles", "proposePatch");
 	}
 
 	@Test
 	void rejectsFabricatedProposalIdsWhenNoToolCreatedAProposal() {
-		when(this.chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
-		when(this.chatModel.call(any(Prompt.class)))
-			.thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Created fake-id.")))));
+		given(this.chatModel.getOptions()).willReturn(ChatOptions.builder().build());
+		given(this.chatModel.call(any(Prompt.class)))
+			.willReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("Created fake-id.")))));
 
 		assertThat(this.commands.steward("Propose a README change"))
 			.contains("No proposal was created", "no proposal ID is valid")

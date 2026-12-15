@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 - 2026 the original author or authors.
+ * Copyright 2026-present the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,8 +33,8 @@ import org.springframework.ai.autoconfigure.agents.parser.AgentsMdReader;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.FilteredClassLoader;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.util.unit.DataSize;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,7 +57,7 @@ class AgentsMdAutoConfigurationTests {
 	@SuppressWarnings("unchecked")
 	void configuresResolverPropertiesAdvisorAndBuilderCustomizer() {
 		this.contextRunner.withPropertyValues("spring.ai.agents-md.location=classpath:sample-agents.md")
-			.run(context -> {
+			.run((context) -> {
 				assertThat(context).hasSingleBean(AgentsMdReader.class)
 					.hasSingleBean(AgentsMdResolver.class)
 					.hasSingleBean(AgentsMdTargetPathResolver.class)
@@ -78,14 +78,14 @@ class AgentsMdAutoConfigurationTests {
 				verify(advisorSpec).advisors(context.getBean(AgentsMdSystemAdvisor.class));
 				verify(advisorSpec).param(org.mockito.ArgumentMatchers.eq(AgentsMdAdvisorParams.ACTIVE_PATH), any());
 				verify(builder).defaultToolContext(org.mockito.ArgumentMatchers
-					.<Map<String, Object>>argThat(map -> map.containsKey(AgentsMdAdvisorParams.ACTIVE_PATH)));
+					.<Map<String, Object>>argThat((map) -> map.containsKey(AgentsMdAdvisorParams.ACTIVE_PATH)));
 			});
 	}
 
 	@Test
 	void backsOffWhenDisabled() {
 		this.contextRunner.withPropertyValues("spring.ai.agents-md.enabled=false")
-			.run(context -> assertThat(context).doesNotHaveBean(AgentsMdReader.class)
+			.run((context) -> assertThat(context).doesNotHaveBean(AgentsMdReader.class)
 				.doesNotHaveBean(AgentsMdResolver.class)
 				.doesNotHaveBean(AgentsMdSystemAdvisor.class));
 	}
@@ -93,7 +93,7 @@ class AgentsMdAutoConfigurationTests {
 	@Test
 	void backsOffWhenSpringAiChatClientIsAbsent() {
 		this.contextRunner.withClassLoader(new FilteredClassLoader(ChatClient.class))
-			.run(context -> assertThat(context).hasNotFailed()
+			.run((context) -> assertThat(context).hasNotFailed()
 				.doesNotHaveBean(AgentsMdReader.class)
 				.doesNotHaveBean(AgentsMdResolver.class)
 				.doesNotHaveBean(AgentsMdSystemAdvisor.class));
@@ -102,15 +102,15 @@ class AgentsMdAutoConfigurationTests {
 	@Test
 	void doesNotAttachAdvisorWhenPromptInjectionIsDisabled() {
 		this.contextRunner.withPropertyValues("spring.ai.agents-md.inject-into-system-prompt=false")
-			.run(context -> assertThat(context).doesNotHaveBean(AgentsMdSystemAdvisor.class)
+			.run((context) -> assertThat(context).doesNotHaveBean(AgentsMdSystemAdvisor.class)
 				.doesNotHaveBean(ChatClientBuilderCustomizer.class));
 	}
 
 	@Test
 	void allowsOnlyTheAgentsMdCustomizerToBeOverridden() {
-		this.contextRunner.withBean("otherCustomizer", ChatClientBuilderCustomizer.class, () -> builder -> {
-		}).withBean("agentsMdChatClientBuilderCustomizer", ChatClientBuilderCustomizer.class, () -> builder -> {
-		}).run(context -> assertThat(context).getBeans(ChatClientBuilderCustomizer.class).hasSize(2));
+		this.contextRunner.withBean("otherCustomizer", ChatClientBuilderCustomizer.class, () -> (builder) -> {
+		}).withBean("agentsMdChatClientBuilderCustomizer", ChatClientBuilderCustomizer.class, () -> (builder) -> {
+		}).run((context) -> assertThat(context).getBeans(ChatClientBuilderCustomizer.class).hasSize(2));
 	}
 
 	@Test
@@ -133,7 +133,7 @@ class AgentsMdAutoConfigurationTests {
 		this.contextRunner
 			.withPropertyValues("spring.ai.agents-md.max-depth=4", "spring.ai.agents-md.max-documents=2",
 					"spring.ai.agents-md.max-document-size=1KB", "spring.ai.agents-md.cache-ttl=30s")
-			.run(context -> {
+			.run((context) -> {
 				AgentsMdProperties properties = context.getBean(AgentsMdProperties.class);
 				assertThat(properties.maxDepth()).isEqualTo(4);
 				assertThat(properties.maxDocuments()).isEqualTo(2);
@@ -160,19 +160,19 @@ class AgentsMdAutoConfigurationTests {
 	@Test
 	void rejectsInvalidSafetyLimitsDuringConfigurationBinding() {
 		this.contextRunner.withPropertyValues("spring.ai.agents-md.max-depth=0")
-			.run(context -> assertThat(context).hasFailed());
+			.run((context) -> assertThat(context).hasFailed());
 	}
 
 	@Test
 	void rejectsNegativeCacheTtlDuringConfigurationBinding() {
 		this.contextRunner.withPropertyValues("spring.ai.agents-md.cache-ttl=-1s")
-			.run(context -> assertThat(context).hasFailed());
+			.run((context) -> assertThat(context).hasFailed());
 	}
 
 	@Test
 	void rejectsBlankFallbackLocationDuringConfigurationBinding() {
 		this.contextRunner.withPropertyValues("spring.ai.agents-md.fallback-location=")
-			.run(context -> assertThat(context).hasFailed());
+			.run((context) -> assertThat(context).hasFailed());
 	}
 
 	@Test

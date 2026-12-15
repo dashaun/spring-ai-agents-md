@@ -64,7 +64,7 @@ class AgentsMdStarterTests {
 		assertThat(this.reader).isNotNull();
 		assertThat(this.resolver).isNotNull();
 		assertThat(this.advisor).isNotNull();
-		assertThat(this.properties.isEnabled()).isTrue();
+		assertThat(this.properties.enabled()).isTrue();
 	}
 
 	@Test

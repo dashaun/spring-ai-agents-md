@@ -66,10 +66,9 @@ public class AgentsMdAutoConfiguration {
 	AgentsMdResolver agentsMdResolver(AgentsMdReader reader, AgentsMdProperties properties,
 			ResourceLoader resourceLoader) {
 		FilesystemAgentsMdResolver resolver = new FilesystemAgentsMdResolver(reader, resourceLoader,
-				properties.getLocation(), properties.getFallbackLocation(), workingDirectory(),
-				properties.getMaxDepth(), properties.getMaxDocuments(), properties.getMaxDocumentSize().toBytes(),
-				properties.getMaxTotalSize().toBytes());
-		resolver.setCacheTtl(properties.getCacheTtl());
+				properties.location(), properties.fallbackLocation(), workingDirectory(), properties.maxDepth(),
+				properties.maxDocuments(), properties.maxDocumentSize().toBytes(), properties.maxTotalSize().toBytes());
+		resolver.setCacheTtl(properties.cacheTtl());
 		return resolver;
 	}
 

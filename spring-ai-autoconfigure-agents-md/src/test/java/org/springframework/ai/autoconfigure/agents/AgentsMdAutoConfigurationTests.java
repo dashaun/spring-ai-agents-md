@@ -38,6 +38,7 @@ import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.util.unit.DataSize;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -114,17 +115,46 @@ class AgentsMdAutoConfigurationTests {
 
 	@Test
 	void propertiesExposeDocumentedDefaults() {
-		AgentsMdProperties properties = new AgentsMdProperties();
+		AgentsMdProperties properties = AgentsMdProperties.defaults();
 
-		assertThat(properties.isEnabled()).isTrue();
-		assertThat(properties.getLocation()).isNull();
-		assertThat(properties.getFallbackLocation()).isEqualTo("classpath:AGENTS.md");
-		assertThat(properties.isInjectIntoSystemPrompt()).isTrue();
-		assertThat(properties.getMaxDepth()).isEqualTo(32);
-		assertThat(properties.getMaxDocuments()).isEqualTo(16);
-		assertThat(properties.getMaxDocumentSize()).isEqualTo(DataSize.ofKilobytes(64));
-		assertThat(properties.getMaxTotalSize()).isEqualTo(DataSize.ofKilobytes(256));
-		assertThat(properties.getCacheTtl()).isEqualTo(Duration.ZERO);
+		assertThat(properties.enabled()).isTrue();
+		assertThat(properties.location()).isNull();
+		assertThat(properties.fallbackLocation()).isEqualTo("classpath:AGENTS.md");
+		assertThat(properties.injectIntoSystemPrompt()).isTrue();
+		assertThat(properties.maxDepth()).isEqualTo(32);
+		assertThat(properties.maxDocuments()).isEqualTo(16);
+		assertThat(properties.maxDocumentSize()).isEqualTo(DataSize.ofKilobytes(64));
+		assertThat(properties.maxTotalSize()).isEqualTo(DataSize.ofKilobytes(256));
+		assertThat(properties.cacheTtl()).isEqualTo(Duration.ZERO);
+	}
+
+	@Test
+	void bindsConfiguredValuesIntoTheImmutableProperties() {
+		this.contextRunner
+			.withPropertyValues("spring.ai.agents-md.max-depth=4", "spring.ai.agents-md.max-documents=2",
+					"spring.ai.agents-md.max-document-size=1KB", "spring.ai.agents-md.cache-ttl=30s")
+			.run(context -> {
+				AgentsMdProperties properties = context.getBean(AgentsMdProperties.class);
+				assertThat(properties.maxDepth()).isEqualTo(4);
+				assertThat(properties.maxDocuments()).isEqualTo(2);
+				assertThat(properties.maxDocumentSize()).isEqualTo(DataSize.ofKilobytes(1));
+				assertThat(properties.maxTotalSize()).isEqualTo(DataSize.ofKilobytes(256));
+				assertThat(properties.cacheTtl()).isEqualTo(Duration.ofSeconds(30));
+			});
+	}
+
+	@Test
+	void propertiesRejectInvalidValuesWhenConstructedDirectly() {
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> new AgentsMdProperties(null, " ", null, null, null, null, null, null, null))
+			.withMessage("location must not be blank");
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> new AgentsMdProperties(null, null, null, null, null, 0, null, null, null))
+			.withMessage("maxDocuments must be greater than zero");
+		assertThatIllegalArgumentException()
+			.isThrownBy(
+					() -> new AgentsMdProperties(null, null, null, null, null, null, null, DataSize.ofBytes(0), null))
+			.withMessage("maxTotalSize must be between 1 byte and 2 GB");
 	}
 
 	@Test

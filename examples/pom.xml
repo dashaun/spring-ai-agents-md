@@ -19,6 +19,7 @@
 	<modules>
 		<module>spring-ai-agents-md-example</module>
 		<module>spring-ai-agents-md-coding-agent</module>
+		<module>spring-ai-agents-md-spring-ai-agent</module>
 	</modules>
 
 	<properties>

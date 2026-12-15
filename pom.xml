@@ -61,7 +61,7 @@
 		<spring-ai.version>2.0.0</spring-ai.version>
 		<spring-shell.version>4.0.4</spring-shell.version>
 		<jacoco.version>0.8.16</jacoco.version>
-		<spring-javaformat-maven-plugin.version>0.0.47</spring-javaformat-maven-plugin.version>
+		<spring-javaformat-maven-plugin.version>0.0.48</spring-javaformat-maven-plugin.version>
 		<maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
 		<maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
 	</properties>

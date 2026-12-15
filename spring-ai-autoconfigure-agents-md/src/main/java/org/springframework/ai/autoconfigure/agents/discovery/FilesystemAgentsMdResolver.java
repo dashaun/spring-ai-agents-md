@@ -42,7 +42,7 @@ import org.springframework.util.Assert;
  *
  * @author DaShaun Carter
  */
-public class FilesystemAgentsMdResolver implements AgentsMdResolver {
+public final class FilesystemAgentsMdResolver implements AgentsMdResolver {
 
 	private static final Logger logger = LoggerFactory.getLogger(FilesystemAgentsMdResolver.class);
 

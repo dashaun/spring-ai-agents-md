@@ -57,7 +57,7 @@ import reactor.core.publisher.Flux;
  *
  * @author DaShaun Carter
  */
-public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
+public final class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 
 	private static final String CONTEXT_START = "<!-- spring-ai-agents-md:start -->";
 
@@ -293,7 +293,7 @@ public class AgentsMdSystemAdvisor implements CallAdvisor, StreamAdvisor {
 	/**
 	 * Builder for {@link AgentsMdSystemAdvisor}.
 	 */
-	public static class Builder {
+	public static final class Builder {
 
 		private @Nullable AgentsMdResolver resolver;
 

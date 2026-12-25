@@ -22,7 +22,7 @@
 			spring-ai.version and spring-boot.version, does not move this module to
 			versions Spring AI Agent does not support.
 		-->
-		<spring-ai-agent.version>0.8.0</spring-ai-agent.version>
+		<spring-ai-agent.version>0.8.1</spring-ai-agent.version>
 		<spring-ai-agent.spring-ai.version>2.1.0</spring-ai-agent.spring-ai.version>
 		<spring-ai-agent.spring-boot.version>4.2.0</spring-ai-agent.spring-boot.version>
 	</properties>
